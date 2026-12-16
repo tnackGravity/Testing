@@ -3,7 +3,7 @@
 Submittal: *A-V Programming UI Storyboard Room Control*, spec section 274100
 Reviewed: **Approved as Marked**, Braidline Project Group, 17 Nov 2026 (N. Gxxx)
 Comments by: Sam Young (AV design) and BPG
-Carried out in: **UCI v0.3.0**
+Carried out in: **UCI v0.3.0**, with the owner's follow-up direction of 15 Dec 2026 in **UCI v0.4.0**
 
 Submittal page numbers below are the pages of the returned PDF; review pages are the
 "Page n of 25" numbers printed in the footer of the storyboard itself.
@@ -15,9 +15,9 @@ Submittal page numbers below are the pages of the returned PDF; review pages are
 | # | Comment | Response |
 |---|---|---|
 | G1 | A/V programming technician shall be present to coordinate onsite lighting systems programming same day. | Noted and accepted. Scheduling item, no interface change. Recorded here and in README so it is not lost between revisions. |
-| G2 | Roller shades are manual. | Confirms the v0.2.0 removal. Shade control stays out of the AV system. Room joins +41 to +43 remain reserved and unused. |
+| G2 | Roller shades are manual. | Confirms the v0.2.0 removal. **Closed 15 Dec 2026:** shades are removed completely — no control, no reserved joins, nothing disabled in place. |
 | G3 | Review page 20 notes video floor boxes in the Cherokee Room. Floor boxes were removed and wall boxes used per Addendum. | **Changed.** ENC-C1 renamed from "Floor Box" to "Side Wall Plate". Cherokee now offers two wall plates, matching the other two rooms. Exact plate location to be confirmed against the engraving. |
-| G4 | Architect/Engineer to advise if programming is to remain present but 'disabled' for future use. | **Open — awaiting A/E.** Applies to shade control. The `features.shades` flag in `app/js/config.js` and the reserved joins mean either answer is a small change. Carried on the open-questions page of the v0.3.0 review set. |
+| G4 | Architect/Engineer to advise if programming is to remain present but 'disabled' for future use. | **Answered 15 Dec 2026:** shades are removed completely. No disabled shade programming is left in the project. Closed. |
 
 ## Marked-up storyboard pages
 
@@ -35,7 +35,7 @@ Submittal page numbers below are the pages of the returned PDF; review pages are
 | 1 | Lighting zones | Coordinate with EC/LD | **Still open.** Zone names, counts and nLight scene numbers remain placeholders (Front Row, Task Lighting; four scenes) until the EC / lighting designer provides them. With G1, programming is to be coordinated on site the same day. |
 | 2 | Backup switch | Leave 3 toggles in, one per room. | **Changed.** Three toggles, TOG-01/02/03. Each starts its own room in Preset 1; rooms go divided first so one toggle owns one room, per the spec's intent. Turning a toggle off shuts that room down. New room join +9 reports each toggle; the System page shows all three. |
 | 3 | Combining a running room | Yes, it should adopt the running preset of the rooms already joined. | Confirms the v0.2.0 behaviour. No change. |
-| 4 | PIN lockout | There should likely be 2 PINs: 1 for the AVC / servicer, and 1 that KY Parks designates. | **Changed.** Two PINs. Both open the room. The service PIN additionally opens the service settings on the System page, which is where the wireless microphone setup lives — that pairing is our proposal, flagged for confirmation. PIN values still to be set. |
+| 4 | PIN lockout | There should likely be 2 PINs: 1 for the AVC / servicer, and 1 that KY Parks designates. | **Changed, then confirmed and extended 15 Dec 2026.** Two levels: a day-to-day PIN, and an AV service PIN that also opens a Service tab of troubleshooting pages — device status for everything on AV-601/602, signal checks, wireless microphone setup and projector hours. PIN values still to be set. |
 | 5 | Microphone names | Each room's access point should be labelled to that room name, then each connected microphone channel should be WLMIC1, WLMIC2, WLMIC3, WLMIC4. Wireless mics should be able to be added / replaced or re-synced for different configurations if needed. Wall plate inputs can remain labelled XLR 1-2. | **Changed.** The mixer is grouped by source: a section per room headed with that room's access point ("Iroquois AP") holding WLMIC1–4, then a section for that room's wall plates holding Front XLR 1–2 and Side XLR 1–2. For add / replace / re-sync, each wireless channel has an in-use switch on the service page with a transmitter-detected indicator; a channel switched off is hidden from the mixer and stays muted. New room joins +61 to +64 (in use) and +71 to +74 (detected). |
 | 6 | Wall plate names | Yes, should match the engraving. | Accepted. Names will be set to the engraving text once it is confirmed; see G3 for Cherokee. |
 | 7 | Colours and logo | Coordinate with Parks and Architect for all branding values, logos and approved colours. | **Still open.** Palette unchanged for now; it is an interpretation, not sampled brand values. All of it is in `app/css/tokens.css`, so a brand sheet is a one-file change. |
@@ -46,5 +46,14 @@ Submittal page numbers below are the pages of the returned PDF; review pages are
 
 | Spec | Requirement | Status |
 |---|---|---|
-| 2.0.B, 3.2.A.b.2 | Shade control from the touch panel | Not provided. Roller shades are manual per BPG. A/E to advise on leaving disabled programming in place. |
+| 2.0.B, 3.2.A.b.2 | Shade control from the touch panel | Not provided. Roller shades are manual per BPG; removed completely at the owner's direction, 15 Dec 2026. |
 | 3.2.A.d | One manual backup switch at the rack | Three switches, one per room, per the review. |
+
+---
+
+## Owner direction, 15 December 2026
+
+| Direction | Response |
+|---|---|
+| Shades are removed completely. | Closes G2 and G4. No shade control, no disabled programming left in place, no reserved joins. The open question is struck from the review set. |
+| Multiple PIN codes: one for AV with any special troubleshooting pages, one for day-to-day use. | Confirms the two-PIN scheme and extends it. The AV service PIN now opens a **Service** tab that only exists at that level, with four pages: **Devices** (online state for every device on AV-601 / AV-602, with a fault marker), **Signal** (which wall plates have a source, what each projector is showing), **Wireless mics** (moved here from the System page), and **Projectors** (connection, power, picture, light source hours). The day-to-day PIN sees none of it. |

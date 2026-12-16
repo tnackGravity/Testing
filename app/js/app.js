@@ -49,7 +49,9 @@
     down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
     stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/>',
     person: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
-    blank: '<rect x="3" y="5" width="18" height="13" rx="1.5"/><path d="M4 6l16 11"/>'
+    blank: '<rect x="3" y="5" width="18" height="13" rx="1.5"/><path d="M4 6l16 11"/>',
+    wrench: '<path d="M15.5 3.5a5 5 0 0 0-6.1 6.4L3.5 15.8a2 2 0 0 0 2.8 2.8l5.9-5.9a5 5 0 0 0 6.3-6.2l-2.8 2.8-2.6-.7-.7-2.6z"/>',
+    list: '<path d="M4 6h16M4 12h16M4 18h16"/>'
   };
   function icon(name, cls) {
     const s = h('span', { class: 'ico ' + (cls || '') });
@@ -104,7 +106,7 @@
 
   /* ------------------------------------------------------------ state */
 
-  const ui = { tab: 'home', modal: null, key: '', okey: '', lastMode: '' };
+  const ui = { tab: 'home', svcTab: 'devices', modal: null, key: '', okey: '', lastMode: '' };
 
   function scope() {
     return C.rooms.filter((r) => B.get('d', P('d', 'inGroup' + r.id))).map((r) => r.id);
@@ -407,40 +409,18 @@
     const row = (label, valueEl) => h('div', { class: 'kv' }, h('span', null, label), valueEl);
     const flag = (join, onText, offText) => { const e = h('b'); bind('d', join, (v) => { e.textContent = v ? onText : offText; e.className = v ? 'on' : ''; }); return e; };
 
-    /* Service section - wireless microphone setup. Only with the service PIN, because taking a
-       channel out of use or adding one back is a technician's job, not a guest's. */
+    /* Service settings live on their own tab, which only appears with the service PIN. */
     const svc = h('div', { class: 'col' });
     const paintSvc = (unlocked) => {
       svc.innerHTML = '';
-      if (!unlocked) {
-        svc.append(card('Service settings', [
-          h('p', { class: 'hint' }, 'Wireless microphone setup is kept behind the service PIN. '
-            + 'Lock the panel and enter the service PIN to reach it.'),
+      svc.append(card('AV service', unlocked
+        ? [h('p', { class: 'hint' }, 'Unlocked with the service PIN. The Service tab in the list on the left '
+            + 'has device status, signal checks, wireless microphone setup and projector hours.'),
+          btn('btn-wide', [icon('wrench'), h('span', null, 'Open Service')], () => { ui.tab = 'service'; route(); }),
+          btn('btn-wide', [icon('lock'), h('span', null, 'Leave service level')], () => B.pulse(P('d', 'svcLock')))]
+        : [h('p', { class: 'hint' }, 'Troubleshooting pages and wireless microphone setup are kept behind the '
+            + 'AV service PIN. Lock the panel and enter that PIN to reach them.'),
           btn('btn-wide', [icon('lock'), h('span', null, 'Lock panel')], () => B.pulse(P('d', 'lockNow')))]));
-        return;
-      }
-      const rooms = C.rooms.map((r) => {
-        const rowsEl = C.mics.filter((m) => m.kind === 'wireless').map((m) => {
-          const dot = h('span', { class: 'sig' });
-          const st = h('span', { class: 'wl-st' });
-          bind('d', R(r.id, 'd', 'micPaired' + m.wl), (v) => {
-            dot.classList.toggle('is-live', v);
-            st.textContent = v ? 'Transmitter detected' : 'Not detected';
-          });
-          const tog = fbAll(btn('btn-mini btn-wl', [h('span', { class: 'tg' })],
-            () => B.pulse(R(r.id, 'd', 'micInUse' + m.wl))), [R(r.id, 'd', 'micInUse' + m.wl)]);
-          return h('div', { class: 'wl-row' },
-            h('span', { class: 'wl-n' }, m.name),
-            h('span', { class: 'wl-meta' }, dot, st), tog);
-        });
-        return h('div', { class: 'wl-ap' }, h('div', { class: 'sub-t' }, r.ap), rowsEl);
-      });
-      svc.append(card('Wireless microphones', [
-        h('p', { class: 'hint' }, 'Switch a channel off when its transmitter is removed, and on again once a '
-          + 'replacement is synced at the access point. Channels that are off are hidden from the mixer.'),
-        h('div', { class: 'wl-scroll' }, rooms),
-        btn('btn-wide', [icon('lock'), h('span', null, 'Leave service settings')], () => B.pulse(P('d', 'svcLock')))],
-        'card-tight'));
     };
     bind('d', P('d', 'svcUnlocked'), paintSvc);
 
@@ -458,6 +438,122 @@
       svc);
   }
 
+  function viewService() {
+    const SUBS = [
+      { id: 'devices', name: 'Devices', icon: 'list' },
+      { id: 'signal', name: 'Signal', icon: 'video' },
+      { id: 'mics', name: 'Wireless mics', icon: 'mic' },
+      { id: 'projectors', name: 'Projectors', icon: 'projector' }
+    ];
+    const sub = SUBS.filter((x) => x.id === ui.svcTab)[0] || SUBS[0];
+    const faultPill = h('span', { class: 'fault-pill' }, icon('alert'), h('span', null, 'Device offline'));
+    bind('d', P('d', 'anyFault'), (v) => { faultPill.hidden = !v; });
+    const tabsRow = h('div', { class: 'chip-row' }, SUBS.map((x) => {
+      const b = btn('btn-chip' + (x.id === sub.id ? ' is-on' : ''), [icon(x.icon), h('span', null, x.name)],
+        () => { ui.svcTab = x.id; route(); });
+      return b;
+    }), h('span', { class: 'spacer' }), faultPill,
+      btn('btn-chip', [icon('lock'), h('span', null, 'Leave service')], () => B.pulse(P('d', 'svcLock'))));
+
+    /* one row: device id, what it is, online lamp */
+    const devRow = (id, what, join) => {
+      const dot = h('span', { class: 'sig' });
+      const st = h('span', { class: 'dev-st' });
+      bind('d', join, (v) => {
+        dot.classList.toggle('is-live', v);
+        dot.classList.toggle('is-bad', !v);
+        st.textContent = v ? 'Online' : 'Offline';
+        st.classList.toggle('is-bad', !v);
+      });
+      return h('div', { class: 'dev-row' },
+        h('span', { class: 'dev-id' }, id), h('span', { class: 'dev-what' }, what),
+        h('span', { class: 'dev-state' }, dot, st));
+    };
+
+    let body;
+    if (sub.id === 'devices') {
+      body = h('div', { class: 'stack' },
+        h('div', { class: 'dev-grid grow' },
+          C.rooms.map((r) => card(r.name, C.roomDevices.map((d) =>
+            devRow(C.devId(d, r.id), d.what, R(r.id, 'd', C.devJoin(d.k)))), 'card-tight')),
+          card('Shared by all three rooms', C.sharedDevices.map((d) =>
+            devRow(d.id, d.what, P('d', C.devJoin(d.k)))), 'card-tight')));
+    } else if (sub.id === 'signal') {
+      const encCard = card('Wall plate encoders', C.sources.map((src) => {
+        const dot = h('span', { class: 'sig' });
+        const st = h('span', { class: 'dev-st' });
+        bind('d', P('d', 'encSync' + src.n), (v) => {
+          dot.classList.toggle('is-live', v);
+          st.textContent = v ? 'Source connected' : 'Nothing connected';
+        });
+        return h('div', { class: 'dev-row' },
+          h('span', { class: 'dev-id' }, src.id),
+          h('span', { class: 'dev-what' }, C.room(src.room).name + ' - ' + src.name),
+          h('span', { class: 'dev-state' }, dot, st));
+      }), 'card-tight');
+      const decCard = card('What each projector is showing', C.rooms.map((r) => {
+        const v = h('span', { class: 'dev-state dev-state-w' });
+        bind('a', R(r.id, 'a', 'videoSource'), (n) => {
+          const src = C.source(n);
+          v.textContent = src ? C.room(src.room).name + ' - ' + src.name : 'No source';
+        });
+        return h('div', { class: 'dev-row' },
+          h('span', { class: 'dev-id' }, r.display.decoder),
+          h('span', { class: 'dev-what' }, r.name), v);
+      }), 'card-tight');
+      body = h('div', { class: 'cols cols-even' }, encCard, decCard);
+    } else if (sub.id === 'mics') {
+      body = h('div', { class: 'stack' },
+        h('p', { class: 'hint' }, 'Switch a channel off when its transmitter is removed, and on again once a '
+          + 'replacement is synced at the access point. Channels that are off are hidden from the mixer and '
+          + 'stay muted.'),
+        h('div', { class: 'cols cols-even grow' }, C.rooms.map((r) => {
+          const rows = C.mics.filter((m) => m.kind === 'wireless').map((m) => {
+            const dot = h('span', { class: 'sig' });
+            const st = h('span', { class: 'wl-st' });
+            bind('d', R(r.id, 'd', 'micPaired' + m.wl), (v) => {
+              dot.classList.toggle('is-live', v);
+              st.textContent = v ? 'Transmitter detected' : 'Not detected';
+            });
+            const tog = fbAll(btn('btn-mini btn-wl', [h('span', { class: 'tg' })],
+              () => B.pulse(R(r.id, 'd', 'micInUse' + m.wl))), [R(r.id, 'd', 'micInUse' + m.wl)]);
+            return h('div', { class: 'wl-row' },
+              h('span', { class: 'wl-n' }, m.name),
+              h('span', { class: 'wl-meta' }, dot, st), tog);
+          });
+          return card(r.ap, rows, 'card-tight');
+        })));
+    } else {
+      body = h('div', { class: 'cols cols-even' }, C.rooms.map((r) => {
+        const kv = (label, el) => h('div', { class: 'kv' }, h('span', null, label), el);
+        const state = h('b');
+        ['projWarming', 'projCooling', 'projOn'].forEach((n) => bind('d', R(r.id, 'd', n), () => {
+          state.textContent = B.get('d', R(r.id, 'd', 'projWarming')) ? 'Warming'
+            : B.get('d', R(r.id, 'd', 'projCooling')) ? 'Cooling'
+              : B.get('d', R(r.id, 'd', 'projOn')) ? 'On' : 'Off';
+        }));
+        const hours = h('b');
+        bind('a', R(r.id, 'a', 'lampHours'), (v) => { hours.textContent = v.toLocaleString() + ' h'; });
+        const online = h('b');
+        bind('d', R(r.id, 'd', 'devPrj'), (v) => {
+          online.textContent = v ? 'Online' : 'Offline';
+          online.className = v ? '' : 'is-bad';
+        });
+        const blank = h('b');
+        const paintBlank = () => {
+          blank.textContent = B.get('d', R(r.id, 'd', 'projOn'))
+            ? (B.get('d', R(r.id, 'd', 'picMute')) ? 'Blanked' : 'Showing') : '-';
+        };
+        bind('d', R(r.id, 'd', 'picMute'), paintBlank);
+        bind('d', R(r.id, 'd', 'projOn'), paintBlank);
+        return card(r.name + ' - ' + r.display.projector, [
+          kv('Connection', online), kv('Power', state), kv('Picture', blank),
+          kv('Light source hours', hours)]);
+      }));
+    }
+    return h('div', { class: 'stack' }, tabsRow, body);
+  }
+
   const TABS = [
     { id: 'home', icon: 'home', name: 'Home' },
     { id: 'video', icon: 'video', name: 'Video', view: viewVideo, title: 'Video routing' },
@@ -465,11 +561,15 @@
     { id: 'lighting', icon: 'sun', name: 'Lighting', view: viewLighting, title: 'Lighting' },
     { id: 'displays', icon: 'projector', name: 'Displays', view: viewDisplays, title: 'Projectors and screens' },
     { id: 'layout', icon: 'rooms', name: 'Room Layout', view: viewLayout, title: 'Room layout' },
-    { id: 'system', icon: 'system', name: 'System', view: viewSystem, title: 'System', feature: 'techPage' }
+    { id: 'system', icon: 'system', name: 'System', view: viewSystem, title: 'System', feature: 'techPage' },
+    { id: 'service', icon: 'wrench', name: 'Service', view: viewService, title: 'AV service',
+      feature: 'servicePages', svcOnly: true }
   ];
 
   function pageSession(mode) {
-    const tabs = TABS.filter((t) => (!t.feature || C.features[t.feature]) && !(t.id === 'home' && mode === 'manual'));
+    const svcOn = B.get('d', P('d', 'svcUnlocked'));
+    const tabs = TABS.filter((t) => (!t.feature || C.features[t.feature])
+      && !(t.id === 'home' && mode === 'manual') && !(t.svcOnly && !svcOn));
     const nav = h('nav', { class: 'nav' }, tabs.map((t, i) => [
       (t.id !== 'home' && (i === 0 || tabs[i - 1].id === 'home')) ? h('div', { class: 'nav-cap' }, mode === 'manual' ? 'Manual controls' : 'Advanced') : null,
       btn('btn-nav' + (ui.tab === t.id ? ' is-on' : ''), [icon(t.icon), h('span', null, t.id === 'home' ? (mode === 'av' ? 'Presentation' : 'Conference') : t.name)],
@@ -604,7 +704,9 @@
     if (screen !== 'session') ui.modal = null;
     const inUse = C.rooms.map((r) => [1, 2, 3, 4]
       .map((n) => (B.get('d', R(r.id, 'd', 'micInUse' + n)) ? '1' : '0')).join('')).join('');
-    const key = [screen, mode, scope().join(''), homeRoom().id, ui.tab, inUse].join('|');
+    const svcOn = B.get('d', P('d', 'svcUnlocked'));
+    if (!svcOn && ui.tab === 'service') ui.tab = 'system';
+    const key = [screen, mode, scope().join(''), homeRoom().id, ui.tab, ui.svcTab, inUse, svcOn].join('|');
     if (key !== ui.key) {
       ui.key = key;
       drop(subsView);
@@ -635,6 +737,9 @@
     });
     const vac = h('button', { type: 'button', class: 'db-btn' }, 'Simulate empty room');
     vac.addEventListener('click', () => window.JW_SIM.vacate());
+    let fault = false;
+    const fB = h('button', { type: 'button', class: 'db-btn' }, 'Simulate device fault');
+    fB.addEventListener('click', () => { fault = !fault; window.JW_SIM.fault(fault); fB.classList.toggle('is-on', fault); });
     function paint() {
       rooms.forEach((b, i) => b.classList.toggle('is-on', C.rooms[i].id === window.JW_SIM.home()));
       swB.forEach((b, i) => b.classList.toggle('is-on', !!sw[C.rooms[i].id]));
@@ -642,7 +747,7 @@
     paint();
     bar.append(h('span', { class: 'db-tag' }, 'DEMO'), h('span', { class: 'db-lbl' }, 'Panel in:'), ...rooms,
       h('span', { class: 'db-sep' }), h('span', { class: 'db-lbl' }, 'Backup toggles:'), ...swB,
-      h('span', { class: 'db-sep' }), vac,
+      h('span', { class: 'db-sep' }), vac, fB,
       h('span', { class: 'db-sep' }),
       h('span', { class: 'db-lbl' }, 'PIN ' + window.JW_SIM.pin() + '  /  service ' + window.JW_SIM.svcPin()));
   }
@@ -671,6 +776,7 @@
     ['locked', 'presetAV', 'presetAudio', 'manual', 'warming', 'cooling', 'occWarning', 'inGroupA', 'inGroupB', 'inGroupC']
       .forEach((n) => B.sub('d', P('d', n), schedule));
     C.rooms.forEach((r) => [1, 2, 3, 4].forEach((n) => B.sub('d', R(r.id, 'd', 'micInUse' + n), schedule)));
+    B.sub('d', P('d', 'svcUnlocked'), schedule);
     B.sub('a', P('a', 'homeRoom'), schedule);
     window.addEventListener('resize', fit);
     fit();

@@ -32,7 +32,10 @@
       proj: 'off', projCount: 0, screen: 'up', picMute: false, vsrc: 0,
       zones: [pct(100), pct(100), 0, 0],
       mics: mics, vol: VOL.med, mute: true, asrc: 0, afv: true,
-      occupied: true, occWarn: 0, locked: true, lockout: false, backup: false
+      occupied: true, occWarn: 0, locked: true, lockout: false, backup: false,
+      /* device online flags, keyed as C.roomDevices; all healthy until a fault is simulated */
+      dev: C.roomDevices.reduce(function (o, d) { o[d.k] = true; return o; }, {}),
+      lampHours: 0
     };
   }
 
@@ -42,8 +45,11 @@
      * The service PIN also opens the service settings on the System page. */
     pin: '1234', svcPin: '9876', svcUnlocked: false,
     sync: [true, false, true, false, true, true],
+    shared: C.sharedDevices.reduce(function (o, d) { o[d.k] = true; return o; }, {}),
     rooms: { A: newRoom(), B: newRoom(), C: newRoom() }
   };
+  /* plausible, stable lamp hours so the service page has something real to show */
+  S.rooms.A.lampHours = 1840; S.rooms.B.lampHours = 1612; S.rooms.C.lampHours = 2305;
   /* State shared across rooms in a combined group. 'backup' stays per room: each room
    has its own backup toggle (TOG-01/02/03). */
   var SHARED = ['mode', 'phase', 'count', 'total', 'vol', 'mute', 'asrc', 'afv', 'occWarn', 'locked', 'lockout'];
@@ -207,6 +213,15 @@
     put('d', P('d', 'layoutAll'), S.layout === 4);
     put('d', P('d', 'backupActive'), g.some(function (id) { return S.rooms[id].backup; }));
     put('d', P('d', 'svcUnlocked'), S.svcUnlocked && !(S.lockEnabled && L.locked));
+    var fault = false;
+    C.sharedDevices.forEach(function (d) {
+      put('d', P('d', C.devJoin(d.k)), S.shared[d.k]);
+      if (!S.shared[d.k]) fault = true;
+    });
+    ['A', 'B', 'C'].forEach(function (id) {
+      C.roomDevices.forEach(function (d) { if (!S.rooms[id].dev[d.k]) fault = true; });
+    });
+    put('d', P('d', 'anyFault'), fault);
     for (var i = 0; i < 6; i++) put('d', P('d', 'encSync' + (i + 1)), S.sync[i]);
 
     var v0 = S.rooms[g[0]].vsrc;
@@ -243,6 +258,8 @@
       for (var s = 1; s <= 4; s++) {
         put('d', R('d', 'lightScene' + s), r.zones[0] === pct(SCENES[s][0]) && r.zones[1] === pct(SCENES[s][1]));
       }
+      C.roomDevices.forEach(function (d) { put('d', R('d', C.devJoin(d.k)), r.dev[d.k]); });
+      put('a', R('a', 'lampHours'), r.lampHours);
       put('a', R('a', 'videoSource'), r.vsrc);
       for (var z = 0; z < 4; z++) put('a', R('a', 'lightZone' + (z + 1)), r.zones[z]);
       r.mics.forEach(function (m, k) {
@@ -384,6 +401,13 @@
         S.rooms[id].backup = false;
         if (S.rooms[id].mode !== 'off') shutdown(groupOf(id));
       }
+      sync();
+    },
+    /* Knock a couple of devices offline so the service pages can be seen in a fault state */
+    fault: function (on) {
+      S.rooms.B.dev.enc2 = !on;
+      S.rooms.C.dev.prj = !on;
+      S.shared.dsp = true;
       sync();
     },
     /* Jump straight to the vacancy warning (real system waits occTimeoutMin first) */

@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.4.0 — 2026-12-15
+
+Owner direction of 15 Dec 2026.
+
+- **Shades removed completely.** No control, no disabled programming held in reserve, no
+  reserved joins, and the open question is struck from the review set.
+- **Service tab**, visible only after unlocking with the AV service PIN, with four pages:
+  - *Devices* — online state for every device on AV-601 / AV-602, grouped by room plus the
+    shared gear, with a fault marker in the tab row. Room joins +81..+88, panel joins 61..65.
+  - *Signal* — which wall plates have a source connected, and what each projector is showing.
+  - *Wireless mics* — the in-use and transmitter-detected controls, moved here from System.
+  - *Projectors* — connection, power, picture and light source hours. Room analog +31.
+- The System page keeps the day-to-day settings and now points at the Service tab instead of
+  holding the wireless microphone setup itself.
+- Demo toolbar gained a device fault switch so the service pages can be seen in a fault state.
+
+
 ## v0.3.0 — 2026-12-15
 
 Carries out the comments on submittal 274100, returned *Approved as Marked* by Braidline

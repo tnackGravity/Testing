@@ -1,4 +1,4 @@
-# Join Map — Jenny Wiley Conference Center UCI v0.3.0
+# Join Map — Jenny Wiley Conference Center UCI v0.4.0
 
 > Generated from `app/js/config.js` by `npm run joinmap`. Do not edit by hand.
 
@@ -54,6 +54,11 @@ All three TSW-770 panels load the same project and use the same join numbers.
 | 55 | `encSync5` | CP4 → Panel | ENC-C1 HDMI sync detected |
 | 56 | `encSync6` | CP4 → Panel | ENC-C2 HDMI sync detected |
 | 57 | `backupActive` | CP4 → Panel | A room in this group was started from its backup toggle switch |
+| 61 | `devCp4` | CP4 → Panel | Shared device online: CP4 control processor |
+| 62 | `devSwitch` | CP4 → Panel | Shared device online: AV network switch |
+| 63 | `devDsp` | CP4 → Panel | Shared device online: audio DSP |
+| 64 | `devAmp` | CP4 → Panel | Shared device online: amplifier |
+| 65 | `anyFault` | CP4 → Panel | One or more devices are offline - show the fault marker |
 
 ### Analog
 
@@ -111,6 +116,14 @@ All three TSW-770 panels load the same project and use the same join numbers.
 | +72 | 172 | 272 | 372 | `micPaired2` | CP4 → Panel | WLMIC2 transmitter detected |
 | +73 | 173 | 273 | 373 | `micPaired3` | CP4 → Panel | WLMIC3 transmitter detected |
 | +74 | 174 | 274 | 374 | `micPaired4` | CP4 → Panel | WLMIC4 transmitter detected |
+| +81 | 181 | 281 | 381 | `devEnc1` | CP4 → Panel | Device online: ENC-x1 wall plate encoder |
+| +82 | 182 | 282 | 382 | `devEnc2` | CP4 → Panel | Device online: ENC-x2 wall plate encoder |
+| +83 | 183 | 283 | 383 | `devDec` | CP4 → Panel | Device online: DEC-x1 projector decoder |
+| +84 | 184 | 284 | 384 | `devPrj` | CP4 → Panel | Device online: PRJ-x1 projector |
+| +85 | 185 | 285 | 385 | `devOdt` | CP4 → Panel | Device online: ODT-x1 occupancy sensor |
+| +86 | 186 | 286 | 386 | `devMxw` | CP4 → Panel | Device online: MXW-x1 wireless mic access point |
+| +87 | 187 | 287 | 387 | `devNio` | CP4 → Panel | Device online: NIO-x1 lighting gateway |
+| +88 | 188 | 288 | 388 | `devTp` | CP4 → Panel | Device online: TP-x1 touch panel |
 
 ### Analog
 
@@ -129,4 +142,5 @@ All three TSW-770 panels load the same project and use the same join numbers.
 | +26 | 126 | 226 | 326 | `micLevel6` | Both | Mic 6 level |
 | +27 | 127 | 227 | 327 | `micLevel7` | Both | Mic 7 level |
 | +28 | 128 | 228 | 328 | `micLevel8` | Both | Mic 8 level |
+| +31 | 131 | 231 | 331 | `lampHours` | CP4 → Panel | Projector lamp / light source hours |
 

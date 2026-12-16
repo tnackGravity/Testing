@@ -1,6 +1,6 @@
 # Spec trace — Section 274100, 3.2 Programming
 
-Where each requirement lives in UCI v0.3.0. "CP4" marks behaviour the control program must perform; the simulator (`app/js/sim.js`) already models it.
+Where each requirement lives in UCI v0.4.0. "CP4" marks behaviour the control program must perform; the simulator (`app/js/sim.js`) already models it.
 
 | Spec | Requirement | In the interface | CP4 |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Where each requirement lives in UCI v0.3.0. "CP4" marks behaviour the control pr
 | a.5 | Lighting wall switch disabled | Banner on Lighting tab; status on System tab | ✔ |
 | b | **Preset 2: Audio Only Conference** | Start page card → Conference page | join D2 |
 | b.1 | No lighting preference; adjustable from panel | Lights left as found; scene buttons on the page | ✔ |
-| b.2 | No shade preference; adjustable from panel | **Not provided.** Roller shades are manual (BPG, 17 Nov 2026); no shade controller on AV-601. A/E to advise on leaving disabled programming in place | — |
+| b.2 | No shade preference; adjustable from panel | **Not provided.** Roller shades are manual (BPG, 17 Nov 2026) and shade control was removed completely at the owner's direction (15 Dec 2026). No shade controller on AV-601 | — |
 | b.3 | Nominal audio levels | Volume returns to Med | ✔ |
 | b.4 | Audio from XLR plates or 3.5 mm on HDMI plates | "Play audio from" tiles; XLR channels in the mixer | ✔ |
 | b.5 | Audio and microphones unmuted | Mute and Mute mics clear | ✔ |
@@ -36,7 +36,7 @@ Where each requirement lives in UCI v0.3.0. "CP4" marks behaviour the control pr
 | e.1.e | Wall switch re-enabled | Banner clears | ✔ |
 | e.1.f | Return to PIN lockout (if used) | Lock page after cool-down | ✔ |
 | e.1.g | Lights to 0 % or another preset | Simulator uses 0 % | ✔ |
-| f | **Optional touch panel lockout** | PIN page; on/off on System tab; "Lock now" in header. Two PINs: KY Parks staff and AVC / servicer, the latter also opening the service settings | ✔ |
+| f | **Optional touch panel lockout** | PIN page; on/off on System tab; "Lock now" in header. Two PINs: a day-to-day PIN, and an AV service PIN that also opens the Service tab (device status, signal, wireless mic setup, projector hours) | ✔ |
 | g | **Occupancy shutdown** | "Is anyone still here?" overlay with countdown and Keep system on; threshold on System tab in 10 minute steps, or Never, which switches the feature and its warning off | ✔ |
 
 ## Drawing items carried into the interface

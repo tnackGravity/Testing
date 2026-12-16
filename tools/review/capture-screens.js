@@ -53,10 +53,17 @@ const appUrl = 'file://' + path.join(repo, 'app', 'index.html') + '?sim=1';
   await page.evaluate(() => JW_SIM.vacate()); await w(1200); await shot('occ'); await tap('Keep system on');
   await pulse('shutdown'); await w(1500); await shot('cool'); await w(11500);
 
-  /* ---- service PIN: wireless microphone setup ---- */
+  /* ---- service PIN: the Service tab ---- */
   await pin('9876');
   await pulse('presetAV'); await w(10800);
-  await nav('System'); await shot('system-svc');
+  // a fault is simulated so the Devices page shows both states at once
+  await page.evaluate(() => JW_SIM.fault(true)); await w(400);
+  await nav('Service'); await shot('svc-devices');
+  for (const [t, n] of [['Signal', 'svc-signal'], ['Wireless mics', 'svc-mics'],
+    ['Projectors', 'svc-projectors']]) {
+    await page.locator('.chip-row button', { hasText: t }).click(); await shot(n);
+  }
+  await page.evaluate(() => JW_SIM.fault(false)); await w(400);
 
   /* ---- audio only, manual ---- */
   await pulse('shutdown'); await w(13000);

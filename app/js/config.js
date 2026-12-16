@@ -9,7 +9,7 @@
   'use strict';
 
   var CONFIG = {
-    version: '0.3.0',
+    version: '0.4.0',
     site: 'Jenny Wiley',
     siteSub: 'Conference Center',
     panel: { width: 1280, height: 800, model: 'TSW-770' },
@@ -17,7 +17,8 @@
     /* Feature flags - items still to be confirmed with the owner / other trades */
     features: {
       pinLock: true,       // spec 3.2.A.f - optional, at owner's discretion
-      techPage: true
+      techPage: true,      // System tab, day-to-day settings
+      servicePages: true   // Service tab (AV troubleshooting), behind the service PIN
     },
 
     /* Rooms, west to east as drawn on AV-301 */
@@ -40,6 +41,27 @@
         ap: 'Cherokee AP',
         lightZones: ['Front Row', 'Task Lighting']
       }
+    ],
+
+    /* Devices with an online status, one set per room. Order matches room joins +81..+88.
+     * IDs follow AV-601 / AV-602; x is the room letter. */
+    roomDevices: [
+      { k: 'enc1', id: 'ENC-x1', what: 'Wall plate encoder' },
+      { k: 'enc2', id: 'ENC-x2', what: 'Wall plate encoder' },
+      { k: 'dec',  id: 'DEC-x1', what: 'Projector decoder' },
+      { k: 'prj',  id: 'PRJ-x1', what: 'Projector' },
+      { k: 'odt',  id: 'ODT-x1', what: 'Occupancy sensor' },
+      { k: 'mxw',  id: 'MXW-x1', what: 'Wireless mic access point' },
+      { k: 'nio',  id: 'NIO-x1', what: 'Lighting gateway' },
+      { k: 'tp',   id: 'TP-x1',  what: 'Touch panel' }
+    ],
+
+    /* Devices shared by the whole system. Order matches panel joins 61..64. */
+    sharedDevices: [
+      { k: 'cp4',    id: 'CP4',    what: 'Control processor' },
+      { k: 'switch', id: 'SW-01',  what: 'AV network switch' },
+      { k: 'dsp',    id: 'DSP-01', what: 'Audio DSP' },
+      { k: 'amp',    id: 'AMP-01', what: 'Amplifier' }
     ],
 
     /* DM-NVX-E20 wall plate encoders: HDMI + 3.5 mm line in. Index = source number on the wire. */
@@ -143,7 +165,12 @@
           encSync4:          { j: 54, dir: 'fb',   d: 'ENC-B2 HDMI sync detected' },
           encSync5:          { j: 55, dir: 'fb',   d: 'ENC-C1 HDMI sync detected' },
           encSync6:          { j: 56, dir: 'fb',   d: 'ENC-C2 HDMI sync detected' },
-          backupActive:      { j: 57, dir: 'fb',   d: 'A room in this group was started from its backup toggle switch' }
+          backupActive:      { j: 57, dir: 'fb',   d: 'A room in this group was started from its backup toggle switch' },
+          devCp4:            { j: 61, dir: 'fb',   d: 'Shared device online: CP4 control processor' },
+          devSwitch:         { j: 62, dir: 'fb',   d: 'Shared device online: AV network switch' },
+          devDsp:            { j: 63, dir: 'fb',   d: 'Shared device online: audio DSP' },
+          devAmp:            { j: 64, dir: 'fb',   d: 'Shared device online: amplifier' },
+          anyFault:          { j: 65, dir: 'fb',   d: 'One or more devices are offline - show the fault marker' }
         },
         a: {
           progVolume:      { j: 1, dir: 'both', d: 'Program (loudspeaker) level 0-65535' },
@@ -194,7 +221,15 @@
           micPaired1:  { o: 71, dir: 'fb',   d: 'WLMIC1 transmitter detected at the access point' },
           micPaired2:  { o: 72, dir: 'fb',   d: 'WLMIC2 transmitter detected' },
           micPaired3:  { o: 73, dir: 'fb',   d: 'WLMIC3 transmitter detected' },
-          micPaired4:  { o: 74, dir: 'fb',   d: 'WLMIC4 transmitter detected' }
+          micPaired4:  { o: 74, dir: 'fb',   d: 'WLMIC4 transmitter detected' },
+          devEnc1:     { o: 81, dir: 'fb',   d: 'Device online: ENC-x1 wall plate encoder' },
+          devEnc2:     { o: 82, dir: 'fb',   d: 'Device online: ENC-x2 wall plate encoder' },
+          devDec:      { o: 83, dir: 'fb',   d: 'Device online: DEC-x1 projector decoder' },
+          devPrj:      { o: 84, dir: 'fb',   d: 'Device online: PRJ-x1 projector' },
+          devOdt:      { o: 85, dir: 'fb',   d: 'Device online: ODT-x1 occupancy sensor' },
+          devMxw:      { o: 86, dir: 'fb',   d: 'Device online: MXW-x1 wireless mic access point' },
+          devNio:      { o: 87, dir: 'fb',   d: 'Device online: NIO-x1 lighting gateway' },
+          devTp:       { o: 88, dir: 'fb',   d: 'Device online: TP-x1 touch panel' }
         },
         a: {
           videoSource: { o: 1,  dir: 'both', d: 'Display source: 0 none, 1-6 encoder' },
@@ -209,7 +244,8 @@
           micLevel5:   { o: 25, dir: 'both', d: 'Mic 5 level' },
           micLevel6:   { o: 26, dir: 'both', d: 'Mic 6 level' },
           micLevel7:   { o: 27, dir: 'both', d: 'Mic 7 level' },
-          micLevel8:   { o: 28, dir: 'both', d: 'Mic 8 level' }
+          micLevel8:   { o: 28, dir: 'both', d: 'Mic 8 level' },
+          lampHours:   { o: 31, dir: 'fb',   d: 'Projector lamp / light source hours' }
         },
         s: {}
       }
@@ -230,6 +266,12 @@
   CONFIG.room = function (id) {
     for (var i = 0; i < CONFIG.rooms.length; i++) if (CONFIG.rooms[i].id === id) return CONFIG.rooms[i];
     return null;
+  };
+  CONFIG.devJoin = function (k) {
+    return 'dev' + k.charAt(0).toUpperCase() + k.slice(1);
+  };
+  CONFIG.devId = function (dev, roomId) {
+    return dev.id.replace('x', roomId);
   };
   CONFIG.mic = function (n) {
     for (var i = 0; i < CONFIG.mics.length; i++) if (CONFIG.mics[i].n === n) return CONFIG.mics[i];

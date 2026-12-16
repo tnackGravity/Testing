@@ -11,9 +11,9 @@ from reportlab.pdfgen import canvas
 
 SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots')
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs',
-                   'JennyWiley_UCI_v0.3_Review.pdf')
+                   'JennyWiley_UCI_v0.4_Review.pdf')
 
-REV = 'UCI v0.3.0'
+REV = 'UCI v0.4.0'
 DATE = 'December 15, 2026'
 PROJECT = 'Jenny Wiley Conference Center'
 SUB = 'Touch Panel Interface Review'
@@ -33,37 +33,30 @@ BOXBG = (0.97, 0.97, 0.955)
 
 # Changes made in answer to the returned submittal. (source, comment, what was done)
 CHANGES = [
-    ('BPG', 'Roller shades are manual.',
-     'Shade control stays out of the AV system, as removed in v0.2.0. Joins held in reserve.'),
-    ('BPG', 'Cherokee floor boxes were removed and wall boxes used per Addendum.',
-     'ENC-C1 renamed from "Floor Box" to "Side Wall Plate", so Cherokee offers two wall plates '
-     'like the other rooms. Pages 8, 21.'),
-    ('BPG', 'A/V programming technician on site to coordinate lighting programming the same day.',
-     'Noted for scheduling. Recorded in the project README so it survives between revisions.'),
-    ('Review pg 15', 'Automatic shutdown: increments of 10, and an override or "Never" past the '
-     'maximum.',
-     'The setting now steps 10 to 120 minutes in tens, with Never one step below the minimum. '
-     'Page 14.'),
-    ('Review pg 17', 'The empty room warning is affected by the shutdown setting; if overridden '
-     'the popup is not needed.',
-     'At Never, neither the shutdown nor its warning happens, and the System page says so. '
-     'Page 17.'),
-    ('Question 2', 'Leave three backup toggles in, one per room.',
-     'Three toggles, TOG-01/02/03. Each starts its own room in Preset 1 and shuts it down again. '
-     'All three are reported on the System page. Page 14.'),
-    ('Question 4', 'Two PINs: one for the AVC / servicer, one that KY Parks designates.',
-     'Both open the room. The service PIN also opens the service settings, where the wireless '
-     'microphone setup lives. Pages 2, 14, 15.'),
-    ('Question 5', 'Label each room access point with the room name; channels WLMIC1-4. Wall '
-     'plate inputs stay XLR 1-2.',
-     'The mixer is now grouped by source: one section per room access point holding WLMIC1-4, '
-     'then that room\'s wall plates holding the XLR inputs. Pages 9, 22.'),
-    ('Question 5', 'Wireless mics should be able to be added, replaced or re-synced.',
-     'Each wireless channel has an in-use switch and a transmitter indicator on the service '
-     'page. A channel switched off is hidden from the mixer and stays muted. Page 15.'),
-    ('Questions 3, 6', 'A room joining a running group adopts its preset; one source to all '
-     'projectors when combined; wall plate names should match the engraving.',
-     'Confirmed. No change beyond the Cherokee rename above.'),
+    ('Owner, 15 Dec', 'Shades are removed completely.',
+     'Closed. No shade control, no programming left in place but disabled, and no reserved '
+     'joins. The question that was on the back page of the last set is struck.'),
+    ('Owner, 15 Dec', 'Multiple PIN codes: one for AV with any special troubleshooting pages, '
+     'one for day-to-day use.',
+     'Two levels. The day-to-day PIN opens the room and the everyday pages, and nothing else '
+     'changes for staff. The AV service PIN opens a Service tab that does not exist at the '
+     'other level. Pages 2, 16 to 20.'),
+    ('Service tab', 'Devices',
+     'Every device on AV-601 and AV-602, grouped by room with the shared gear alongside, each '
+     'reading online or offline. A marker appears beside the page tabs whenever anything is '
+     'down, so it is visible from any of the four pages. Page 17.'),
+    ('Service tab', 'Signal',
+     'Which wall plates have a source plugged in, and what each projector is being sent. The '
+     'two questions that answer "why is nothing on the screen". Page 18.'),
+    ('Service tab', 'Wireless mics',
+     'The in-use switches and transmitter indicators, moved here from the System page where '
+     'they sat in the last revision. Page 19.'),
+    ('Service tab', 'Projectors',
+     'Connection, power, picture and light source hours per projector, for lamp replacement '
+     'planning and for checking a projector that is not responding. Page 20.'),
+    ('System page', 'Day-to-day settings are unchanged.',
+     'Automatic shutdown and panel lock stay where they were. The third column now points at '
+     'the Service tab rather than holding the microphone setup. Page 16.'),
 ]
 
 # Still open, with space for an answer. (title, body)
@@ -73,21 +66,21 @@ OPEN = [
      'scenes. Coordinate with the EC / lighting designer: real zone names, how many, and the '
      'nLight scene numbers. Our programming technician will be on site the day lighting is '
      'programmed, per the review.'),
-    ('Shade programming left in place but disabled',
-     'The review asks the Architect/Engineer to advise whether the shade programming should '
-     'remain present but disabled for future use. Either answer is a small change: the feature '
-     'is behind a flag and the joins are still reserved.'),
     ('Brand colours and logo',
      'The palette is an interpretation of the Kentucky State Parks look, not sampled brand '
      'values, and no Parks logo is used. Coordinate with Parks and the Architect. All of it is '
      'in one file, so a brand sheet is a quick change.'),
     ('PIN values',
-     'Two PINs are now in place. KY Parks to designate theirs; the AVC to set the service PIN. '
-     'The demo uses 1234 and 9876.'),
-    ('Service PIN and the service settings',
-     'We have put the wireless microphone setup behind the service PIN, on the assumption that '
-     'adding or retiring a transmitter is a technician\'s job. Confirm that is the intent, and '
-     'whether anything else should sit behind it.'),
+     'Both PINs need setting: the day-to-day one by Parks, the AV service one by the AVC. The '
+     'demo uses 1234 and 9876.'),
+    ('What else belongs behind the service PIN',
+     'The Service tab holds device status, signal checks, wireless microphone setup and '
+     'projector hours. Tell us anything else that should sit there rather than on the everyday '
+     'pages, or anything there that staff should be able to reach.'),
+    ('Which devices report their status',
+     'The Devices page lists everything on AV-601 and AV-602. How much each one can actually '
+     'report depends on the final device list and how each is connected; we will confirm it as '
+     'the control program is written. Tell us now if any device must be monitored.'),
     ('Wall plate engraving',
      'Source names should match what is engraved on the plates. Send the engraving schedule and '
      'the names will be set to match, Cherokee included.'),
@@ -158,23 +151,41 @@ SCREENS = [
      'staff to check the partitions. A room joining a group that is already running adopts that '
      'group\'s preset, as confirmed in the review.',
      ''),
-    ('system', 'Manual controls', 'System - staff',
-     'Advanced tab, during a session.',
-     'Automatic shutdown now steps in tens of minutes, and one step below the minimum is Never, '
+    ('system', 'Manual controls', 'System',
+     'Advanced tab, during a session. This is what the day-to-day PIN sees.',
+     'Automatic shutdown steps in tens of minutes, and one step below the minimum is Never, '
      'which switches the feature off along with its warning. Each room\'s backup toggle is '
-     'reported in the middle column. Service settings are closed until someone enters the '
-     'service PIN.',
-     'Two review comments land here: the shutdown steps, and three backup toggles instead of '
-     'one. Confirm 10 to 120 minutes is the right range.'),
-    ('system-svc', 'Manual controls', 'System - service',
-     'Same tab, after unlocking with the service PIN.',
-     'The third column opens up: every wireless channel in all three rooms, whether its '
-     'transmitter is detected, and a switch to take the channel out of use. A channel switched '
-     'off is hidden from the mixer and stays muted, so a room with two transmitters shows two '
-     'faders rather than four. Switch it back on once a replacement is synced at the access '
-     'point.',
-     'This answers "wireless mics should be able to be added, replaced or re-synced". Confirm '
-     'that the service PIN is the right place for it.'),
+     'reported in the middle column. The third column points at the Service tab, which is not '
+     'there until someone unlocks with the AV service PIN.',
+     'Confirm 10 to 120 minutes is the right range for automatic shutdown.'),
+    ('svc-devices', 'AV service', 'Service - Devices',
+     'Only after unlocking with the AV service PIN. A Service tab appears in the list on the '
+     'left; it is not there at the day-to-day level.',
+     'Every device on AV-601 and AV-602, grouped by room with the shared gear alongside, each '
+     'reading online or offline. The marker beside the page tabs appears whenever anything is '
+     'down, so a fault is visible from any of the four service pages. Shown here with two '
+     'devices offline; normally every row reads Online.',
+     'Tell us if any device is missing from this list, or if any of them must be monitored.'),
+    ('svc-signal', 'AV service', 'Service - Signal',
+     'Service tab, second page.',
+     'The two questions behind "why is nothing on the screen": which wall plates have something '
+     'plugged in, and what each projector is being sent. Both update live, so a technician can '
+     'plug a laptop in and watch the row change.',
+     ''),
+    ('svc-mics', 'AV service', 'Service - Wireless mics',
+     'Service tab, third page.',
+     'The wireless channel setup, moved here from the System page. Switch a channel off when '
+     'its transmitter is removed and on again once a replacement is synced at the access point. '
+     'A channel that is off is hidden from the mixer and stays muted, so a room running two '
+     'transmitters shows two faders rather than four.',
+     'This is the "added, replaced or re-synced" item from the last review, now behind the AV '
+     'PIN rather than on the System page.'),
+    ('svc-projectors', 'AV service', 'Service - Projectors',
+     'Service tab, fourth page.',
+     'Connection, power, picture and light source hours for each projector. Hours are for '
+     'planning a lamp or light source replacement before it fails during an event. Shown here '
+     'with the Cherokee projector offline.',
+     ''),
     ('manual', 'Manual controls', 'Manual controls entry',
      'After choosing "Manual controls" on the start page.',
      'Starts the audio path without touching lights, projector or screen, and opens straight '
@@ -330,9 +341,11 @@ def cover(c, total, first_screen, first_open):
     c.setFont('Helvetica-Bold', 12)
     c.drawString(M, y, 'How to use this document')
     y -= 18
-    y = para(c, 'Submittal 274100 came back Approved as Marked on 17 November 2026. This revision carries '
-                'out those comments. The next page lists what changed and where to look; after that every '
-                'screen is on its own page, in the order a user meets it.', M, y, CW, size=9.6, leading=13)
+    y = para(c, 'Submittal 274100 came back Approved as Marked on 17 November 2026, and v0.3.0 carried out '
+                'those comments. This revision carries out the direction of 15 December: shades removed '
+                'completely, and a separate AV service level with its own troubleshooting pages. The next '
+                'page lists what changed and where to look; after that every screen is on its own page, in '
+                'the order a user meets it.', M, y, CW, size=9.6, leading=13)
     y -= 6
     for t in ['Circle anything on the screenshot that should change, and write the change in the notes '
               'area below it.',
@@ -616,10 +629,10 @@ def changes_items():
 def changes_pages(c, first_page, total, count_only=False):
     return flow_pages(
         c, changes_items(), 'What changed in this revision',
-        'Each line is a comment from the returned submittal and what was done about it. Page '
-        'numbers point at the screen in this document where the change can be seen. Nothing '
-        'else about the interface changed.',
-        'IN ANSWER TO SUBMITTAL 274100, APPROVED AS MARKED 17 NOV 2026',
+        'What was asked for, and what was done about it. Page numbers point at the screen in this '
+        'document where the change can be seen. Everything carried out from the November '
+        'submittal is unchanged from v0.3.0, and the rest of the interface is untouched.',
+        'IN ANSWER TO THE DIRECTION OF 15 DECEMBER 2026',
         first_page, total, answer_line=False, tail_box=False, count_only=count_only)
 
 
