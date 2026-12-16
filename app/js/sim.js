@@ -23,7 +23,10 @@
 
   function newRoom() {
     var mics = [];
-    for (var i = 0; i < 8; i++) mics.push({ mute: true, level: 0.7 });
+    for (var i = 0; i < 8; i++) {
+      /* wireless channels carry an in-use flag and a paired flag; wired XLR are always in use */
+      mics.push({ mute: true, level: 0.7, inUse: true, paired: i < 4 });
+    }
     return {
       mode: 'off', phase: 'off', count: 0, total: 0,
       proj: 'off', projCount: 0, screen: 'up', picMute: false, vsrc: 0,
@@ -34,11 +37,16 @@
   }
 
   var S = {
-    layout: 1, home: 'A', pin: '1234', lockEnabled: true, occTimeoutMin: 30,
+    layout: 1, home: 'A', lockEnabled: true, occTimeoutMin: 30,
+    /* two PINs per the submittal review: one for KY Parks staff, one for the AVC / servicer.
+     * The service PIN also opens the service settings on the System page. */
+    pin: '1234', svcPin: '9876', svcUnlocked: false,
     sync: [true, false, true, false, true, true],
     rooms: { A: newRoom(), B: newRoom(), C: newRoom() }
   };
-  var SHARED = ['mode', 'phase', 'count', 'total', 'vol', 'mute', 'asrc', 'afv', 'occWarn', 'locked', 'lockout', 'backup'];
+  /* State shared across rooms in a combined group. 'backup' stays per room: each room
+   has its own backup toggle (TOG-01/02/03). */
+  var SHARED = ['mode', 'phase', 'count', 'total', 'vol', 'mute', 'asrc', 'afv', 'occWarn', 'locked', 'lockout'];
   var ramp = 0;
 
   function layout() { return C.layouts[S.layout - 1]; }
@@ -78,20 +86,20 @@
         r.zones[1] = pct(SCENES[2][1]);                          // task lighting 50 %
         projOn(r); r.screen = 'down'; r.picMute = false;
         r.vsrc = src || firstSource(id);
-        r.mics.forEach(function (m) { m.mute = false; });
+        r.mics.forEach(function (m) { m.mute = !m.inUse; });
       });
       common.vol = VOL.med; common.afv = true;
       var warming = ids.some(function (id) { return S.rooms[id].proj === 'warming'; });
       common.phase = warming ? 'warming' : 'on';
       common.count = warming ? WARM : 0; common.total = warming ? WARM : 0;
     } else if (mode === 'audio') {
-      each(ids, function (r) { r.mics.forEach(function (m) { m.mute = false; }); });
+      each(ids, function (r) { r.mics.forEach(function (m) { m.mute = !m.inUse; }); });
       common.vol = VOL.med; common.afv = false; common.asrc = firstSource(leadId || ids[0]);
       var cold = lead.mode === 'off';
       common.phase = cold ? 'warming' : 'on';
       common.count = cold ? AUDIO_START : 0; common.total = cold ? AUDIO_START : 0;
     } else { // manual: power the audio path, change nothing else
-      each(ids, function (r) { r.mics.forEach(function (m) { m.mute = false; }); });
+      each(ids, function (r) { r.mics.forEach(function (m) { m.mute = !m.inUse; }); });
       common.phase = 'on'; common.count = 0; common.total = 0;
     }
     setG(ids, common);
@@ -141,7 +149,8 @@
     });
     layout().groups.forEach(function (g) {
       var lead = S.rooms[g[0]];
-      if (lead.occWarn > 0) {
+      if (S.occTimeoutMin === C.OCC_NEVER && lead.occWarn > 0) { setG(g, { occWarn: 0 }); dirty = true; }
+      else if (lead.occWarn > 0) {
         var left = lead.occWarn - 1; dirty = true;
         if (left === 0) shutdown(g); else setG(g, { occWarn: left });
       }
@@ -165,6 +174,11 @@
     B._emit(type, join, v);
   }
   function near(a, b) { return Math.abs(a - b) < 0.011; }
+  function allMuted(ids) {
+    return ids.every(function (id) {
+      return S.rooms[id].mics.every(function (m) { return m.mute || !m.inUse; });
+    });
+  }
 
   function sync() {
     var h = S.home, L = S.rooms[h], g = groupOf(h), P = C.P;
@@ -182,7 +196,7 @@
     put('d', P('d', 'volLow'), near(L.vol, VOL.low));
     put('d', P('d', 'volMed'), near(L.vol, VOL.med));
     put('d', P('d', 'volHigh'), near(L.vol, VOL.high));
-    put('d', P('d', 'micMuteAll'), g.every(function (id) { return S.rooms[id].mics.every(function (m) { return m.mute; }); }));
+    put('d', P('d', 'micMuteAll'), allMuted(g));
     put('d', P('d', 'audioFollowsVideo'), L.afv);
     put('d', P('d', 'occWarning'), L.occWarn > 0);
     put('d', P('d', 'wallSwitchLockout'), L.lockout);
@@ -191,7 +205,8 @@
     put('d', P('d', 'layoutAB'), S.layout === 2);
     put('d', P('d', 'layoutBC'), S.layout === 3);
     put('d', P('d', 'layoutAll'), S.layout === 4);
-    put('d', P('d', 'backupActive'), L.backup);
+    put('d', P('d', 'backupActive'), g.some(function (id) { return S.rooms[id].backup; }));
+    put('d', P('d', 'svcUnlocked'), S.svcUnlocked && !(S.lockEnabled && L.locked));
     for (var i = 0; i < 6; i++) put('d', P('d', 'encSync' + (i + 1)), S.sync[i]);
 
     var v0 = S.rooms[g[0]].vsrc;
@@ -220,6 +235,11 @@
       put('d', R('d', 'screenUp'), r.screen === 'up');
       put('d', R('d', 'picMute'), r.picMute);
       put('d', R('d', 'occupied'), r.occupied);
+      put('d', R('d', 'backupSwitch'), r.backup);
+      for (var wl = 1; wl <= 4; wl++) {
+        put('d', R('d', 'micInUse' + wl), r.mics[wl - 1].inUse);
+        put('d', R('d', 'micPaired' + wl), r.mics[wl - 1].paired);
+      }
       for (var s = 1; s <= 4; s++) {
         put('d', R('d', 'lightScene' + s), r.zones[0] === pct(SCENES[s][0]) && r.zones[1] === pct(SCENES[s][1]));
       }
@@ -266,12 +286,13 @@
         case 'volMed': setG(g, { vol: VOL.med }); break;
         case 'volHigh': setG(g, { vol: VOL.high }); break;
         case 'micMuteAll':
-          var all = g.every(function (id) { return S.rooms[id].mics.every(function (m) { return m.mute; }); });
-          each(g, function (r) { r.mics.forEach(function (m) { m.mute = !all; }); });
+          var all = allMuted(g);
+          each(g, function (r) { r.mics.forEach(function (m) { m.mute = m.inUse ? !all : true; }); });
           break;
         case 'audioFollowsVideo': setG(g, { afv: !L.afv, asrc: L.afv ? L.vsrc : L.asrc }); break;
         case 'occStay': setG(g, { occWarn: 0 }); each(g, function (r) { r.occupied = true; }); break;
-        case 'lockNow': if (S.lockEnabled) setG(g, { locked: true }); break;
+        case 'lockNow': if (S.lockEnabled) { setG(g, { locked: true }); S.svcUnlocked = false; } break;
+        case 'svcLock': S.svcUnlocked = false; break;
         case 'layoutDivided': setLayout(1, h); break;
         case 'layoutAB': setLayout(2, h); break;
         case 'layoutBC': setLayout(3, h); break;
@@ -280,7 +301,13 @@
     } else {
       if (!down) return;
       var r = S.rooms[t.id], m;
-      if ((m = /^micMute(\d)$/.exec(t.name))) { var mic = r.mics[m[1] - 1]; mic.mute = !mic.mute; }
+      if ((m = /^micMute(\d)$/.exec(t.name))) { var mic = r.mics[m[1] - 1]; if (mic.inUse) mic.mute = !mic.mute; }
+      else if ((m = /^micInUse(\d)$/.exec(t.name))) {
+        var wc = r.mics[m[1] - 1];
+        wc.inUse = !wc.inUse;
+        if (!wc.inUse) wc.mute = true;                    // a channel out of use is muted
+        else if (r.mode !== 'off') wc.mute = false;
+      }
       else if ((m = /^lightScene(\d)$/.exec(t.name))) { r.zones[0] = pct(SCENES[m[1]][0]); r.zones[1] = pct(SCENES[m[1]][1]); }
       else switch (t.name) {
         case 'projOn': projOn(r); break;
@@ -298,7 +325,10 @@
     if (!t.name) return;
     if (t.scope === 'panel') {
       if (t.name === 'progVolume') setG(g, { vol: v / MAX });
-      else if (t.name === 'occTimeoutMin') S.occTimeoutMin = Math.max(5, Math.min(240, v));
+      else if (t.name === 'occTimeoutMin') {
+        S.occTimeoutMin = v <= 0 ? C.OCC_NEVER : Math.max(C.occMinMin, Math.min(C.occMaxMin, v));
+        if (S.occTimeoutMin === C.OCC_NEVER) setG(g, { occWarn: 0 });
+      }
       else if (t.name === 'audioSource') setG(g, { asrc: v, afv: false });
       else if (t.name === 'videoAll') each(g, function (r) { r.vsrc = v; });
     } else {
@@ -312,8 +342,12 @@
 
   function onSerial(join, str) {
     if (join !== C.P('s', 'pinEntry')) return;
-    var ok = str === S.pin;
-    if (ok) setG(groupOf(S.home), { locked: false });
+    var svc = str === S.svcPin;
+    var ok = svc || str === S.pin;
+    if (ok) {
+      setG(groupOf(S.home), { locked: false });
+      S.svcUnlocked = svc;
+    }
     var j = C.P('d', ok ? 'pinOk' : 'pinBad');
     B._emit('d', j, true); B._emit('d', j, false);
     sync();
@@ -336,20 +370,26 @@
     setHome: function (id) { ramp = 0; S.home = id; sync(); },
     home: function () { return S.home; },
     pin: function () { return S.pin; },
-    /* TOG-0x backup switch: divided + Preset 1 everywhere, or shutdown everywhere */
-    backupSwitch: function (on) {
+    svcPin: function () { return S.svcPin; },
+    /* TOG-01/02/03: one backup toggle per room, per submittal review.
+     * On: rooms go divided so each toggle owns one room, then that room starts in Preset 1.
+     * Off: that room shuts down. */
+    backupSwitch: function (id, on) {
+      if (!S.rooms[id]) return;
       if (on) {
-        setLayout(1, S.home);
-        ['A', 'B', 'C'].forEach(function (id) { recall([id], 'av', id); S.rooms[id].backup = true; });
+        setLayout(1, id);
+        recall([id], 'av', id);
+        S.rooms[id].backup = true;
       } else {
-        layout().groups.forEach(function (g) { if (S.rooms[g[0]].mode !== 'off') shutdown(g); });
+        S.rooms[id].backup = false;
+        if (S.rooms[id].mode !== 'off') shutdown(groupOf(id));
       }
       sync();
     },
     /* Jump straight to the vacancy warning (real system waits occTimeoutMin first) */
     vacate: function () {
       var g = groupOf(S.home);
-      if (S.rooms[S.home].mode === 'off') return;
+      if (S.rooms[S.home].mode === 'off' || S.occTimeoutMin === C.OCC_NEVER) return;
       each(g, function (r) { r.occupied = false; });
       setG(g, { occWarn: OCC_WARN });
       sync();

@@ -140,7 +140,10 @@ button { font: inherit; color: inherit; }
 .btn-chip { min-height: 52px; border-radius: 99px; font-size: 16px; padding: 0 16px; }
 .chip-sep { width: 1px; height: 30px; background: var(--c-line-2); margin: 0 4px; }
 .strips { display: flex; gap: 8px; overflow-x: auto; flex: 1; min-height: 0; padding-bottom: 4px; }
-.strip-group { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--c-accent); padding: 0 2px; flex: none; }
+.mix-sec { display: flex; flex-direction: column; gap: 6px; flex: none; min-height: 0; padding-right: 8px; border-right: 1px solid var(--c-line); }
+.mix-sec:last-child { border-right: 0; padding-right: 0; }
+.mix-sec-h { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--c-accent); white-space: nowrap; padding-left: 2px; }
+.mix-sec-s { display: flex; gap: 8px; flex: 1; min-height: 0; }
 .strip { flex: 1 0 104px; max-width: 124px; background: var(--c-bg-2); border: 1px solid var(--c-line); border-radius: var(--r-m); padding: 9px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; }
 .strip-wired { background: #10241A; }
 .strip-name { font-size: 13px; font-weight: 600; text-align: center; white-space: nowrap; }
@@ -230,3 +233,19 @@ button { font: inherit; color: inherit; }
 .ov-actions { display: flex; gap: 14px; margin-top: 12px; }
 .ring { --f: 0%; width: 170px; height: 170px; border-radius: 50%; background: conic-gradient(var(--c-accent) var(--f), rgba(240, 232, 212, .12) 0); display: flex; align-items: center; justify-content: center; }
 .ring-in { width: 142px; height: 142px; border-radius: 50%; background: #0A1710; display: flex; align-items: center; justify-content: center; font-family: var(--f-display); font-size: 56px; font-variant-numeric: tabular-nums; }
+
+/* wireless microphone setup (service section of the System page) */
+.card-tight { min-height: 0; gap: 8px; }
+.wl-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.wl-ap { margin-bottom: 6px; }
+.wl-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; border-bottom: 1px solid var(--c-line); }
+.wl-row:last-child { border-bottom: 0; }
+.wl-n { font-weight: 600; font-size: 15px; width: 74px; flex: none; }
+.wl-meta { display: flex; align-items: center; gap: 6px; flex: 1; font-size: 13px; color: var(--c-muted); }
+.wl-st { white-space: nowrap; }
+.btn-wl { width: 62px; min-height: 36px; border-radius: 10px; background: transparent; border-color: transparent; }
+.btn-wl.is-on { background: transparent; border-color: transparent; }
+.btn-wl .tg { width: 48px; height: 27px; }
+.btn-wl .tg::after { width: 19px; height: 19px; }
+.btn-wl.is-on .tg::after { left: 24px; }
+.stepper-val.is-off { color: var(--c-muted); }

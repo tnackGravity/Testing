@@ -10,10 +10,11 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfgen import canvas
 
 SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots')
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'JennyWiley_UCI_v0.2_Review.pdf')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs',
+                   'JennyWiley_UCI_v0.3_Review.pdf')
 
-REV = 'UCI v0.2.0'
-DATE = 'November 16, 2026'
+REV = 'UCI v0.3.0'
+DATE = 'December 15, 2026'
 PROJECT = 'Jenny Wiley Conference Center'
 SUB = 'Touch Panel Interface Review'
 DEMO = 'https://claude.ai/artifact/1Lgdzbas5V4si9KfnBo4o7'
@@ -30,112 +31,191 @@ GOLD = (0.78, 0.60, 0.15)
 GREEN = (0.10, 0.27, 0.18)
 BOXBG = (0.97, 0.97, 0.955)
 
+# Changes made in answer to the returned submittal. (source, comment, what was done)
+CHANGES = [
+    ('BPG', 'Roller shades are manual.',
+     'Shade control stays out of the AV system, as removed in v0.2.0. Joins held in reserve.'),
+    ('BPG', 'Cherokee floor boxes were removed and wall boxes used per Addendum.',
+     'ENC-C1 renamed from "Floor Box" to "Side Wall Plate", so Cherokee offers two wall plates '
+     'like the other rooms. Pages 8, 21.'),
+    ('BPG', 'A/V programming technician on site to coordinate lighting programming the same day.',
+     'Noted for scheduling. Recorded in the project README so it survives between revisions.'),
+    ('Review pg 15', 'Automatic shutdown: increments of 10, and an override or "Never" past the '
+     'maximum.',
+     'The setting now steps 10 to 120 minutes in tens, with Never one step below the minimum. '
+     'Page 14.'),
+    ('Review pg 17', 'The empty room warning is affected by the shutdown setting; if overridden '
+     'the popup is not needed.',
+     'At Never, neither the shutdown nor its warning happens, and the System page says so. '
+     'Page 17.'),
+    ('Question 2', 'Leave three backup toggles in, one per room.',
+     'Three toggles, TOG-01/02/03. Each starts its own room in Preset 1 and shuts it down again. '
+     'All three are reported on the System page. Page 14.'),
+    ('Question 4', 'Two PINs: one for the AVC / servicer, one that KY Parks designates.',
+     'Both open the room. The service PIN also opens the service settings, where the wireless '
+     'microphone setup lives. Pages 2, 14, 15.'),
+    ('Question 5', 'Label each room access point with the room name; channels WLMIC1-4. Wall '
+     'plate inputs stay XLR 1-2.',
+     'The mixer is now grouped by source: one section per room access point holding WLMIC1-4, '
+     'then that room\'s wall plates holding the XLR inputs. Pages 9, 22.'),
+    ('Question 5', 'Wireless mics should be able to be added, replaced or re-synced.',
+     'Each wireless channel has an in-use switch and a transmitter indicator on the service '
+     'page. A channel switched off is hidden from the mixer and stays muted. Page 15.'),
+    ('Questions 3, 6', 'A room joining a running group adopts its preset; one source to all '
+     'projectors when combined; wall plate names should match the engraving.',
+     'Confirmed. No change beyond the Cherokee rename above.'),
+]
+
+# Still open, with space for an answer. (title, body)
+OPEN = [
+    ('Lighting zones and scenes',
+     'Two zones per room are still placeholders, "Front Row" and "Task Lighting", with four '
+     'scenes. Coordinate with the EC / lighting designer: real zone names, how many, and the '
+     'nLight scene numbers. Our programming technician will be on site the day lighting is '
+     'programmed, per the review.'),
+    ('Shade programming left in place but disabled',
+     'The review asks the Architect/Engineer to advise whether the shade programming should '
+     'remain present but disabled for future use. Either answer is a small change: the feature '
+     'is behind a flag and the joins are still reserved.'),
+    ('Brand colours and logo',
+     'The palette is an interpretation of the Kentucky State Parks look, not sampled brand '
+     'values, and no Parks logo is used. Coordinate with Parks and the Architect. All of it is '
+     'in one file, so a brand sheet is a quick change.'),
+    ('PIN values',
+     'Two PINs are now in place. KY Parks to designate theirs; the AVC to set the service PIN. '
+     'The demo uses 1234 and 9876.'),
+    ('Service PIN and the service settings',
+     'We have put the wireless microphone setup behind the service PIN, on the assumption that '
+     'adding or retiring a transmitter is a technician\'s job. Confirm that is the intent, and '
+     'whether anything else should sit behind it.'),
+    ('Wall plate engraving',
+     'Source names should match what is engraved on the plates. Send the engraving schedule and '
+     'the names will be set to match, Cherokee included.'),
+]
+
 # (image, section, title, when, what, notes)
 SCREENS = [
     ('lock', 'Starting up', 'PIN lock',
      'Shown when the system is off, if the PIN lockout is turned on.',
-     'Keeps the room from being started by anyone who walks in. The PIN is set in the control program; '
-     'the panel sends the digits for checking. This whole feature can be switched off on the System page.',
-     'Confirm whether a PIN is wanted at all, and what it should be. "Contact the front desk" is '
-     'placeholder wording.'),
+     'Two PINs now open the room: one for KY Parks staff and one for the AVC or servicer. The '
+     'service PIN also opens the service settings on the System page. Either way the room '
+     'starts the same.',
+     'Both PINs still need to be set. The demo uses 1234 for staff and 9876 for service.'),
     ('start', 'Starting up', 'Start page - one room',
      'First screen when the system is off and the room is on its own.',
-     'The two presets from the specification, plus a way into the manual controls. The panel on the right '
-     'shows which rooms are combined right now and which room this panel is in.',
-     'Confirm the two preset names and the one-line descriptions under them. These are the words most '
-     'guests will read.'),
+     'The two presets from the specification, plus a way into the manual controls. The panel on '
+     'the right shows which rooms are combined right now and which room this panel is in.',
+     ''),
     ('warm', 'Starting up', 'Starting up',
      'Covers the screen while the projector warms up.',
-     'Counts down so nobody taps the screen repeatedly wondering whether it worked. Demo shows 10 seconds; '
-     'the real time comes from the projector.',
-     'Confirm the wording. Audio Only startup uses the same screen with a shorter count.'),
+     'Counts down so nobody taps the screen repeatedly wondering whether it worked. Demo shows '
+     '10 seconds; the real time comes from the projector.',
+     ''),
     ('av', 'Preset 1', 'Audio-Video Conference - one room',
      'After starting Preset 1.',
-     'Everything a presenter needs on one screen: pick which wall plate to show, blank the screen, change '
-     'the lights. The green dot shows where a laptop is actually plugged in. Projector and screen status '
-     'is on the right.',
-     'Confirm the wall plate names. These should match whatever gets engraved or labeled on the plates '
-     'themselves.'),
+     'Everything a presenter needs on one screen: pick which wall plate to show, blank the '
+     'screen, change the lights. The green dot shows where a laptop is actually plugged in. '
+     'Projector and screen status is on the right.',
+     ''),
     ('conf', 'Preset 2', 'Audio Only Conference - one room',
      'After starting Preset 2.',
-     'Same shape as Preset 1, but the projector stays off and the sources are the 3.5 mm audio jacks. '
-     'Wired microphones come up on the XLR plates and appear in the mixer.',
-     'Shade control was removed from this page at your direction. The specification still lists it under '
-     'Preset 2, so this is a recorded deviation.'),
+     'Same shape as Preset 1, but the projector stays off and the sources are the 3.5 mm audio '
+     'jacks. Wired microphones come up on the XLR plates and appear in the mixer.',
+     'Shade control is out: roller shades are manual. Pending the A/E answer on whether to leave '
+     'disabled programming in place.'),
     ('video', 'Manual controls', 'Video routing - one room',
      'Advanced tab, during a session.',
-     'Any source to the projector, one column per projector in the group. The dot shows which plates have '
-     'something plugged in.',
+     'Any source to the projector, one column per projector in the group. The dot shows which '
+     'plates have something plugged in.',
      ''),
     ('audio', 'Manual controls', 'Audio mixer - one room',
      'Advanced tab, during a session.',
-     'Program audio source across the top, then eight channels: four wireless (2 handheld, 2 lavalier) and '
-     'four wired XLR inputs. Levels return to their defaults the next time a preset is recalled, as the '
-     'specification requires.',
-     'Confirm the microphone names. "Handheld 1" and "Lavalier 1" are assumptions.'),
+     'Rebuilt around the review comment. Channels are grouped by where they come from: the '
+     'room\'s wireless access point holding WLMIC1 to WLMIC4, then that room\'s wall plates '
+     'holding the XLR inputs. Levels return to their defaults the next time a preset is '
+     'recalled, as the specification requires.',
+     'Access point labelled with the room name, channels WLMIC1-4, wall plate inputs left as '
+     'XLR 1-2, per the review.'),
     ('lighting', 'Manual controls', 'Lighting - one room',
      'Advanced tab, during a session.',
-     'Room scenes on top, then each zone with preset levels and fine adjustment. The blue banner appears '
-     'whenever the wall switches are disabled, so staff are not left wondering why the switch does nothing.',
-     'Zone names and counts are assumptions. Real zones and scene numbers need to come from the lighting '
-     'provider.'),
+     'Room scenes on top, then each zone with preset levels and fine adjustment. The blue banner '
+     'appears whenever the wall switches are disabled, so staff are not left wondering why the '
+     'switch does nothing.',
+     'Zones are still placeholders pending the EC / lighting designer.'),
     ('displays', 'Manual controls', 'Projectors and screens',
      'Advanced tab, during a session.',
-     'Direct control of projector power, screen up and down, and picture blank, for when someone wants to '
-     'override the automatic behavior.',
+     'Direct control of projector power, screen up and down, and picture blank, for when someone '
+     'wants to override the automatic behavior.',
      ''),
     ('layout', 'Manual controls', 'Room layout',
      'Advanced tab, during a session.',
-     'The four ways the two partitions can be set. A solid line is a closed wall; a dashed line is an open '
-     'one. Whichever is chosen here changes how all three panels behave.',
-     'Confirm the layout names. These appear on every panel.'),
+     'The four ways the two partitions can be set. A solid line is a closed wall; a dashed line '
+     'is an open one. Whichever is chosen here changes how all three panels behave.',
+     ''),
     ('layout-confirm', 'Manual controls', 'Room layout - confirmation',
      'After tapping a different layout.',
-     'Changing the layout affects other rooms and other panels, so it asks first and reminds staff to '
-     'check the partitions.',
+     'Changing the layout affects other rooms and other panels, so it asks first and reminds '
+     'staff to check the partitions. A room joining a group that is already running adopts that '
+     'group\'s preset, as confirmed in the review.',
      ''),
-    ('system', 'Manual controls', 'System',
+    ('system', 'Manual controls', 'System - staff',
      'Advanced tab, during a session.',
-     'The few settings staff may need: how long an empty room waits before shutting down, and whether the '
-     'PIN lock is used. Status on the right is for troubleshooting.',
-     'Confirm the 30 minute default for automatic shutdown.'),
+     'Automatic shutdown now steps in tens of minutes, and one step below the minimum is Never, '
+     'which switches the feature off along with its warning. Each room\'s backup toggle is '
+     'reported in the middle column. Service settings are closed until someone enters the '
+     'service PIN.',
+     'Two review comments land here: the shutdown steps, and three backup toggles instead of '
+     'one. Confirm 10 to 120 minutes is the right range.'),
+    ('system-svc', 'Manual controls', 'System - service',
+     'Same tab, after unlocking with the service PIN.',
+     'The third column opens up: every wireless channel in all three rooms, whether its '
+     'transmitter is detected, and a switch to take the channel out of use. A channel switched '
+     'off is hidden from the mixer and stays muted, so a room with two transmitters shows two '
+     'faders rather than four. Switch it back on once a replacement is synced at the access '
+     'point.',
+     'This answers "wireless mics should be able to be added, replaced or re-synced". Confirm '
+     'that the service PIN is the right place for it.'),
     ('manual', 'Manual controls', 'Manual controls entry',
      'After choosing "Manual controls" on the start page.',
-     'Starts the audio path without touching lights, projector or screen, and opens straight into the '
-     'tabs. For staff setting a room up by hand.',
+     'Starts the audio path without touching lights, projector or screen, and opens straight '
+     'into the tabs. For staff setting a room up by hand.',
      ''),
     ('occ', 'Shutting down', 'Empty room warning',
      'After the room has been vacant for the set time.',
-     'Warns before shutting down so a quiet meeting is not cut off. One tap keeps the system on.',
-     'Confirm the 30 second warning length.'),
+     'Warns before shutting down so a quiet meeting is not cut off. One tap keeps the system on. '
+     'When automatic shutdown is set to Never this screen never appears, per the review comment.',
+     ''),
     ('shutdown-confirm', 'Shutting down', 'Shutdown confirmation',
      'After tapping Shut down.',
      'Lists what is about to happen, so nobody shuts down a room mid-meeting by accident.',
      ''),
     ('cool', 'Shutting down', 'Shutting down',
      'While the projector cools.',
-     'Counts down through the cool-down. Afterwards the panel returns to the PIN lock, if it is in use.',
+     'Counts down through the cool-down. Afterwards the panel returns to the PIN lock, if it is '
+     'in use.',
      ''),
     ('start-all', 'Combined rooms', 'Start page - all three combined',
      'System off, partitions open.',
-     'The same start page, but the header and the map now show all three rooms. Any of the three panels '
-     'starts the whole space.',
+     'The same start page, but the header and the map now show all three rooms. Any of the three '
+     'panels starts the whole space.',
      ''),
     ('av-all', 'Combined rooms', 'Audio-Video Conference - all three combined',
      'Preset 1 with the rooms combined.',
-     'Now six wall plates are offered, labeled by room, and one choice goes to all three projectors. The '
-     'right side lists every display in the group.',
-     'Confirm that one source to all three projectors is the right default when combined.'),
+     'Six wall plates are offered, labelled by room, and one choice goes to all three '
+     'projectors, as confirmed in the review. The right side lists every display in the group.',
+     ''),
     ('video-all', 'Combined rooms', 'Video routing - all three combined',
      'Advanced tab with the rooms combined.',
-     'For the case where the rooms are combined but each projector should show something different.',
+     'For the case where the rooms are combined but each projector should show something '
+     'different. Cherokee now lists two wall plates; the floor box is gone.',
      ''),
     ('audio-all', 'Combined rooms', 'Audio mixer - all three combined',
      'Advanced tab with the rooms combined.',
-     'All 24 channels, grouped by room. The strip area scrolls sideways; Iroquois is shown here with '
-     'Shawnee and Cherokee to the right.',
-     'Twenty-four strips is a lot for a 7 inch panel. Tell us if you would rather pick a room first, or '
-     'show only the microphones that are switched on.'),
+     'Six sections across: an access point and a wall plate group for each room. The strip area '
+     'scrolls sideways. Grouping by access point also makes it obvious which room a channel '
+     'belongs to, which the flat list did not.',
+     'Any wireless channel switched off on the service page drops out here, so in practice this '
+     'is usually shorter than the full 24.'),
     ('lighting-all', 'Combined rooms', 'Lighting - all three combined',
      'Advanced tab with the rooms combined.',
      'One column per room, so lights can still be set room by room while the space is combined.',
@@ -144,24 +224,6 @@ SCREENS = [
      'Advanced tab with the rooms combined.',
      'All three projectors and screens on one page.',
      ''),
-]
-
-QUESTIONS = [
-    ('Lighting zones', 'Two zones per room are assumed: "Front Row" and "Task Lighting", with four scenes '
-     '(Full, Presentation, Dim, Off). What are the real nLight zones, their names, and the scene numbers?'),
-    ('Backup switch', 'The specification describes one switch at the rack that starts all rooms, divided, '
-     'in Preset 1. Drawing AV-601 shows three toggles, one per room. Which is correct?'),
-    ('Combining a running room', 'When a room joins a group that is already running, should it adopt the '
-     'running preset? The interface currently does this. The specification does not say.'),
-    ('PIN lockout', 'Is a PIN wanted when the system is off, and if so, what should it be?'),
-    ('Microphone names', 'Channels are labeled Handheld 1-2, Lavalier 1-2 and Front/Side XLR 1-2. Should '
-     'these match labels on the microphones themselves?'),
-    ('Wall plate names', 'Sources are named Front Wall Plate, Side Wall Plate and Floor Box. These should '
-     'match the engraving on the plates.'),
-    ('Colors and logo', 'The palette is an interpretation of the Kentucky State Parks look, not official '
-     'brand values, and no Parks logo is used. Supply approved colors and artwork if they are required.'),
-    ('Shade control', 'Removed at your direction in v0.2.0. The specification lists it under 2.0.B and '
-     'Preset 2, so confirm this deviation with the engineer or owner.'),
 ]
 
 
@@ -234,7 +296,7 @@ def checkbox(c, x, y, label, size=9):
     return x + size + 9 + c.stringWidth(label, 'Helvetica', 8.6)
 
 
-def cover(c, total):
+def cover(c, total, first_screen, first_open):
     # top band
     set_fill(c, GREEN)
     c.rect(0, H - 196, W, 196, stroke=0, fill=1)
@@ -268,17 +330,17 @@ def cover(c, total):
     c.setFont('Helvetica-Bold', 12)
     c.drawString(M, y, 'How to use this document')
     y -= 18
-    y = para(c, 'Every screen of the proposed touch panel interface is on its own page, in the order a '
-                'user meets it. Print this, mark it up by hand, and send it back. Notes can also be '
-                'written in a PDF reader.', M, y, CW, size=9.6, leading=13)
+    y = para(c, 'Submittal 274100 came back Approved as Marked on 17 November 2026. This revision carries '
+                'out those comments. The next page lists what changed and where to look; after that every '
+                'screen is on its own page, in the order a user meets it.', M, y, CW, size=9.6, leading=13)
     y -= 6
     for t in ['Circle anything on the screenshot that should change, and write the change in the notes '
               'area below it.',
               'Tick "Looks right" if a page needs no change, so we know it was reviewed.',
               'Wording matters more than layout at this stage. The words on the buttons are what guests '
               'and staff will read.',
-              'The last page lists open questions that need an answer before the control program is '
-              'written.']:
+              'The last page lists what is still open, mostly items for other trades, with room to '
+              'answer.']:
         set_fill(c, GOLD)
         c.setFont('Helvetica-Bold', 9.6)
         c.drawString(M + 4, y, '-')
@@ -319,13 +381,15 @@ def cover(c, total):
 
     # build rows, then flow them into two columns
     rows, last = [], None
+    rows.append(('h', 'REVIEW RESPONSE', ''))
+    rows.append(('i', 'What changed in this revision', str(2)))
     for i, s in enumerate(SCREENS):
         if s[1] != last:
             last = s[1]
             rows.append(('h', last.upper(), ''))
-        rows.append(('i', s[2], str(i + 2)))
+        rows.append(('i', s[2], str(first_screen + i)))
     rows.append(('h', 'ANSWERS NEEDED', ''))
-    rows.append(('i', 'Open questions', str(len(SCREENS) + 2)))
+    rows.append(('i', 'Still open', str(first_open)))
 
     half = (len(rows) + 1) // 2
     if rows[half - 1][0] == 'h':      # never end a column on a heading
@@ -357,7 +421,7 @@ def cover(c, total):
     c.showPage()
 
 
-def screen_page(c, s, page_no, total):
+def screen_page(c, s, page_no, total, idx):
     img, section, title, when, what, note = s
     header(c, page_no, total, section)
     y = H - M - 34
@@ -376,7 +440,7 @@ def screen_page(c, s, page_no, total):
     c.rect(W - M - 54, y - 4, 54, 20, stroke=1, fill=1)
     set_fill(c, MUTED)
     c.setFont('Helvetica', 7.2)
-    c.drawCentredString(W - M - 27, y + 6.5, 'SCREEN %d of %d' % (page_no - 1, len(SCREENS)))
+    c.drawCentredString(W - M - 27, y + 6.5, 'SCREEN %d of %d' % (idx, len(SCREENS)))
     y -= 16
 
     set_fill(c, MUTED)
@@ -437,48 +501,48 @@ def screen_page(c, s, page_no, total):
 QBLOCK_GAP = 9
 
 
-def qblock_h(body):
-    return 30 + 12 * len(wrap(body, 'Helvetica', 9, CW - 96)) + 22
+def qblock_h(body, title_lines=1):
+    return 18 + 12 * title_lines + 12 * len(wrap(body, 'Helvetica', 9, CW - 96)) + 12
 
 
-def questions_pages(c, first_page, total, count_only=False):
-    """Lays out the open-questions blocks, breaking to a new page as needed.
+def flow_pages(c, items, page_title, intro, eyebrow, first_page, total, answer_line,
+               tail_box, count_only=False):
+    """Lays out a list of (title, body) blocks, breaking to a new page as needed.
     Returns the number of pages used."""
     page_no = first_page
     pages = 1
     bottom = M + 24
-    y = None
+    y = [None]
+
+    def block_h(title, body):
+        tl = len(wrap(title, 'Helvetica-Bold', 9.6, CW - 30))
+        return qblock_h(body, tl) + (10 if answer_line else 0)
 
     def new_page(first):
-        nonlocal y
         if not count_only:
-            header(c, page_no, total, 'Open questions')
-        y = H - M - 34
+            header(c, page_no, total, page_title)
+        y[0] = H - M - 34
         if not count_only:
             set_fill(c, GOLD)
             c.setFont('Helvetica-Bold', 8)
-            c.drawString(M, y, 'BEFORE THE CONTROL PROGRAM IS WRITTEN' if first
-                         else 'OPEN QUESTIONS, CONTINUED')
-        y -= 18
+            c.drawString(M, y[0], eyebrow if first else (page_title.upper() + ', CONTINUED'))
+        y[0] -= 18
         if first:
             if not count_only:
                 set_fill(c, INK)
                 c.setFont('Times-Bold', 17)
-                c.drawString(M, y, 'Open questions')
-            y -= 18
-            txt = ('These were decided one way or another so a working interface could be built. Each one '
-                   'is isolated, so changing any of them is a small edit. Answers here, or on the pages '
-                   'above, become the next revision.')
+                c.drawString(M, y[0], page_title)
+            y[0] -= 18
             if count_only:
-                y -= 12.2 * len(wrap(txt, 'Helvetica', 9.2, CW))
+                y[0] -= 12.2 * len(wrap(intro, 'Helvetica', 9.2, CW))
             else:
-                y = para(c, txt, M, y, CW, size=9.2, leading=12.2, rgb=MUTED)
-        y -= 12
+                y[0] = para(c, intro, M, y[0], CW, size=9.2, leading=12.2, rgb=MUTED)
+        y[0] -= 12
 
     new_page(True)
-    for i, (title, body) in enumerate(QUESTIONS):
-        bh = qblock_h(body)
-        if y - bh < bottom:
+    for i, (title, body) in enumerate(items):
+        bh = block_h(title, body)
+        if y[0] - bh < bottom:
             if not count_only:
                 c.showPage()
             page_no += 1
@@ -488,29 +552,32 @@ def questions_pages(c, first_page, total, count_only=False):
             set_stroke(c, RULE)
             c.setLineWidth(0.7)
             set_fill(c, (0.995, 0.995, 0.99))
-            c.rect(M, y - bh, CW, bh, stroke=1, fill=1)
+            c.rect(M, y[0] - bh, CW, bh, stroke=1, fill=1)
             set_fill(c, GREEN)
             c.setFont('Helvetica-Bold', 9.6)
-            c.drawString(M + 12, y - 16, '%d.  %s' % (i + 1, title))
-            yy = y - 30
+            ty = y[0] - 16
+            for ln in wrap(title, 'Helvetica-Bold', 9.6, CW - 30):
+                c.drawString(M + 12, ty, ln)
+                ty -= 12
+            yy = ty - 2
             set_fill(c, (0.3, 0.33, 0.31))
             c.setFont('Helvetica', 9)
             for ln in wrap(body, 'Helvetica', 9, CW - 96):
                 c.drawString(M + 26, yy, ln)
                 yy -= 12
-            set_fill(c, MUTED)
-            c.setFont('Helvetica-Bold', 7.4)
-            c.drawString(M + 26, yy - 7, 'ANSWER')
-            set_stroke(c, (0.72, 0.74, 0.72))
-            c.setLineWidth(0.5)
-            c.line(M + 68, yy - 8, W - M - 14, yy - 8)
-        y -= bh + QBLOCK_GAP
+            if answer_line:
+                set_fill(c, MUTED)
+                c.setFont('Helvetica-Bold', 7.4)
+                c.drawString(M + 26, yy - 7, 'ANSWER')
+                set_stroke(c, (0.72, 0.74, 0.72))
+                c.setLineWidth(0.5)
+                c.line(M + 68, yy - 8, W - M - 14, yy - 8)
+        y[0] -= bh + QBLOCK_GAP
 
-    # fill whatever is left with a free-form comments area
-    note_y = max(y - 4, M + 8)
-    if y - bottom > 90:
+    note_y = max(y[0] - 4, M + 8)
+    if tail_box and y[0] - bottom > 90:
         if not count_only:
-            top = y
+            top = y[0]
             floor = bottom + 16
             set_fill(c, (0.995, 0.995, 0.99))
             set_stroke(c, (0.62, 0.65, 0.62))
@@ -532,30 +599,59 @@ def questions_pages(c, first_page, total, count_only=False):
         note_y = bottom - 2
 
     if not count_only:
-        set_fill(c, MUTED)
-        c.setFont('Helvetica-Oblique', 8.4)
-        c.drawString(M, note_y,
-                     'Return marked-up pages to Gravity Technology Solutions. '
-                     'Join numbers are not final until the control program begins.')
+        if tail_box:
+            set_fill(c, MUTED)
+            c.setFont('Helvetica-Oblique', 8.4)
+            c.drawString(M, note_y,
+                         'Return marked-up pages to Gravity Technology Solutions. '
+                         'Join numbers are not final until the control program begins.')
         c.showPage()
     return pages
 
 
+def changes_items():
+    return [('%s - %s' % (src, comment), done) for src, comment, done in CHANGES]
+
+
+def changes_pages(c, first_page, total, count_only=False):
+    return flow_pages(
+        c, changes_items(), 'What changed in this revision',
+        'Each line is a comment from the returned submittal and what was done about it. Page '
+        'numbers point at the screen in this document where the change can be seen. Nothing '
+        'else about the interface changed.',
+        'IN ANSWER TO SUBMITTAL 274100, APPROVED AS MARKED 17 NOV 2026',
+        first_page, total, answer_line=False, tail_box=False, count_only=count_only)
+
+
+def open_pages(c, first_page, total, count_only=False):
+    return flow_pages(
+        c, OPEN, 'Still open',
+        'These need an answer from another trade or from the owner before the control program is '
+        'written. None of them changes the shape of the interface; each is isolated, so answering '
+        'any of them is a small edit.',
+        'BEFORE THE CONTROL PROGRAM IS WRITTEN',
+        first_page, total, answer_line=True, tail_box=True, count_only=count_only)
+
+
 def main():
     probe = canvas.Canvas('/dev/null', pagesize=letter)
-    qpages = questions_pages(probe, len(SCREENS) + 2, 0, count_only=True)
-    total = len(SCREENS) + 1 + qpages
+    cpages = changes_pages(probe, 2, 0, count_only=True)
+    first_screen = 2 + cpages
+    first_open = first_screen + len(SCREENS)
+    opages = open_pages(probe, first_open, 0, count_only=True)
+    total = first_open + opages - 1
 
     c = canvas.Canvas(OUT, pagesize=letter)
     c.setTitle('%s - Touch Panel Interface Review (%s)' % (PROJECT, REV))
     c.setAuthor('Gravity Technology Solutions')
     c.setSubject('Page-by-page UCI review for customer markup')
-    cover(c, total)
-    for i, s in enumerate(SCREENS):
-        screen_page(c, s, i + 2, total)
-    questions_pages(c, len(SCREENS) + 2, total)
+    cover(c, total, first_screen, first_open)
+    changes_pages(c, 2, total)
+    for i, sc in enumerate(SCREENS):
+        screen_page(c, sc, first_screen + i, total, i + 1)
+    open_pages(c, first_open, total)
     c.save()
-    print('Wrote', OUT, os.path.getsize(OUT) // 1024, 'KB,', total, 'pages')
+    print('Wrote', os.path.normpath(OUT), os.path.getsize(OUT) // 1024, 'KB,', total, 'pages')
 
 
 if __name__ == '__main__':

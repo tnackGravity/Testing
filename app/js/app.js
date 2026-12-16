@@ -200,6 +200,8 @@
     return h('div', { class: 'page page-lock' },
       h('div', { class: 'lock-left' }, icon('lock', 'ico-xl'),
         h('h1', { class: 'display' }, groupLabel()), msg,
+        h('p', { class: 'hint' }, 'Staff and service PINs both open the room. '
+          + 'The service PIN also opens the settings on the System page.'),
         h('p', { class: 'hint' }, 'Need help? Contact the front desk.')),
       h('div', { class: 'lock-right' }, dots, pad));
   }
@@ -297,25 +299,42 @@
     afv.addEventListener('click', () => B.pulse(P('d', 'audioFollowsVideo')));
     const chips = [fbEq(btn('btn-chip', 'None', () => B.setA(j, 0)), j, 0)].concat(
       scopeSources().map((src) => fbEq(btn('btn-chip', srcLabel(src, multi), () => B.setA(j, src.n)), j, src.n)));
-    const strips = [];
+    const strip = (id, m) => {
+      const val = h('span', { class: 'strip-val' });
+      const mute = btn('btn-mini', [icon('mic'), icon('micoff')], () => B.pulse(R(id, 'd', 'micMute' + m.n)));
+      fbAll(mute, [R(id, 'd', 'micMute' + m.n)], 'is-muted');
+      const el = h('div', { class: 'strip strip-' + m.kind },
+        h('span', { class: 'strip-name' }, m.name), val,
+        slider({ vertical: true, join: R(id, 'a', 'micLevel' + m.n), onPaint: (v) => { val.textContent = toPct(v) + '%'; } }), mute);
+      fbAll(el, [R(id, 'd', 'micMute' + m.n)], 'is-muted');
+      return el;
+    };
+    /* Channels are grouped by where they come from: each room's wireless access point,
+       then that room's wall plate XLR inputs. Wireless channels marked not in use on the
+       service page are left out. */
+    const sections = [];
     s.forEach((id) => {
-      if (multi) strips.push(h('div', { class: 'strip-group' }, C.room(id).name));
-      C.mics.forEach((m) => {
-        const val = h('span', { class: 'strip-val' });
-        const mute = btn('btn-mini', [icon('mic'), icon('micoff')], () => B.pulse(R(id, 'd', 'micMute' + m.n)));
-        fbAll(mute, [R(id, 'd', 'micMute' + m.n)], 'is-muted');
-        const strip = h('div', { class: 'strip strip-' + m.kind },
-          h('span', { class: 'strip-name' }, m.name), val,
-          slider({ vertical: true, join: R(id, 'a', 'micLevel' + m.n), onPaint: (v) => { val.textContent = toPct(v) + '%'; } }), mute);
-        fbAll(strip, [R(id, 'd', 'micMute' + m.n)], 'is-muted');
-        strips.push(strip);
-      });
+      const room = C.room(id);
+      const wl = C.mics.filter((m) => m.kind === 'wireless' && B.get('d', R(id, 'd', 'micInUse' + m.wl)));
+      const wired = C.mics.filter((m) => m.kind === 'wired');
+      if (wl.length) {
+        sections.push(h('div', { class: 'mix-sec' },
+          h('div', { class: 'mix-sec-h' }, room.ap),
+          h('div', { class: 'mix-sec-s' }, wl.map((m) => strip(id, m)))));
+      }
+      sections.push(h('div', { class: 'mix-sec' },
+        h('div', { class: 'mix-sec-h' }, room.name + ' wall plates'),
+        h('div', { class: 'mix-sec-s' }, wired.map((m) => strip(id, m)))));
     });
+    const offCount = s.reduce((acc, id) =>
+      acc + C.mics.filter((m) => m.kind === 'wireless' && !B.get('d', R(id, 'd', 'micInUse' + m.wl))).length, 0);
     return h('div', { class: 'stack' },
       card('Program audio source', h('div', { class: 'chip-row' }, afv, h('span', { class: 'chip-sep' }), chips)),
       card('Microphone mixer', [
-        h('p', { class: 'hint' }, 'Levels reset to their defaults the next time a preset is recalled.'),
-        h('div', { class: 'strips' }, strips)], 'grow'));
+        h('p', { class: 'hint' }, 'Levels reset to their defaults the next time a preset is recalled.'
+          + (offCount ? '  ' + offCount + ' wireless channel' + (offCount > 1 ? 's are' : ' is')
+            + ' switched off on the System page.' : '')),
+        h('div', { class: 'strips' }, sections)], 'grow'));
   }
 
   function viewLighting() {
@@ -370,24 +389,73 @@
 
   function viewSystem() {
     const jT = P('a', 'occTimeoutMin');
+    const NEVER = C.OCC_NEVER, STEP = C.occStepMin, MIN = C.occMinMin, MAXM = C.occMaxMin;
     const tVal = h('span', { class: 'stepper-val' });
-    bind('a', jT, (v) => { tVal.textContent = v + ' min'; });
+    const tNote = h('p', { class: 'hint' });
+    bind('a', jT, (v) => {
+      tVal.textContent = v === NEVER ? 'Never' : v + ' min';
+      tVal.classList.toggle('is-off', v === NEVER);
+      tNote.textContent = v === NEVER
+        ? 'Off. The room stays on until someone shuts it down, and the empty-room warning never appears.'
+        : 'If the room is empty for this long, the system warns on screen and then shuts down.';
+    });
+    /* steps of 10 minutes, with Never one step below the minimum */
+    const down = () => { const v = B.get('a', jT); B.setA(jT, v <= MIN ? NEVER : v - STEP); };
+    const up = () => { const v = B.get('a', jT); B.setA(jT, v === NEVER ? MIN : Math.min(MAXM, v + STEP)); };
+
     const lockT = fbAll(btn('btn-toggle', [h('span', { class: 'tg' }), h('span', null, 'Require a PIN when the system is off')], () => B.pulse(P('d', 'lockEnabled'))), [P('d', 'lockEnabled')]);
     const row = (label, valueEl) => h('div', { class: 'kv' }, h('span', null, label), valueEl);
     const flag = (join, onText, offText) => { const e = h('b'); bind('d', join, (v) => { e.textContent = v ? onText : offText; e.className = v ? 'on' : ''; }); return e; };
+
+    /* Service section - wireless microphone setup. Only with the service PIN, because taking a
+       channel out of use or adding one back is a technician's job, not a guest's. */
+    const svc = h('div', { class: 'col' });
+    const paintSvc = (unlocked) => {
+      svc.innerHTML = '';
+      if (!unlocked) {
+        svc.append(card('Service settings', [
+          h('p', { class: 'hint' }, 'Wireless microphone setup is kept behind the service PIN. '
+            + 'Lock the panel and enter the service PIN to reach it.'),
+          btn('btn-wide', [icon('lock'), h('span', null, 'Lock panel')], () => B.pulse(P('d', 'lockNow')))]));
+        return;
+      }
+      const rooms = C.rooms.map((r) => {
+        const rowsEl = C.mics.filter((m) => m.kind === 'wireless').map((m) => {
+          const dot = h('span', { class: 'sig' });
+          const st = h('span', { class: 'wl-st' });
+          bind('d', R(r.id, 'd', 'micPaired' + m.wl), (v) => {
+            dot.classList.toggle('is-live', v);
+            st.textContent = v ? 'Transmitter detected' : 'Not detected';
+          });
+          const tog = fbAll(btn('btn-mini btn-wl', [h('span', { class: 'tg' })],
+            () => B.pulse(R(r.id, 'd', 'micInUse' + m.wl))), [R(r.id, 'd', 'micInUse' + m.wl)]);
+          return h('div', { class: 'wl-row' },
+            h('span', { class: 'wl-n' }, m.name),
+            h('span', { class: 'wl-meta' }, dot, st), tog);
+        });
+        return h('div', { class: 'wl-ap' }, h('div', { class: 'sub-t' }, r.ap), rowsEl);
+      });
+      svc.append(card('Wireless microphones', [
+        h('p', { class: 'hint' }, 'Switch a channel off when its transmitter is removed, and on again once a '
+          + 'replacement is synced at the access point. Channels that are off are hidden from the mixer.'),
+        h('div', { class: 'wl-scroll' }, rooms),
+        btn('btn-wide', [icon('lock'), h('span', null, 'Leave service settings')], () => B.pulse(P('d', 'svcLock')))],
+        'card-tight'));
+    };
+    bind('d', P('d', 'svcUnlocked'), paintSvc);
+
     return h('div', { class: 'cols cols-even' },
       h('div', { class: 'col' },
-        card('Automatic shutdown', [
-          h('p', { class: 'hint' }, 'If the room is empty for this long, the system warns on screen and then shuts down.'),
-          h('div', { class: 'stepper' }, btn('btn-mini', icon('minus'), () => B.setA(jT, Math.max(5, B.get('a', jT) - 5))), tVal,
-            btn('btn-mini', icon('plus'), () => B.setA(jT, Math.min(240, B.get('a', jT) + 5))))]),
+        card('Automatic shutdown', [tNote,
+          h('div', { class: 'stepper' }, btn('btn-mini', icon('minus'), down), tVal, btn('btn-mini', icon('plus'), up))]),
         card('Panel lock', [lockT, btn('btn-wide', [icon('lock'), h('span', null, 'Lock this panel now')], () => B.pulse(P('d', 'lockNow')))])),
       card('Status', [
         C.rooms.map((r) => row(r.name + ' occupancy', flag(R(r.id, 'd', 'occupied'), 'Occupied', 'Vacant'))),
+        C.rooms.map((r) => row(r.name + ' backup switch', flag(R(r.id, 'd', 'backupSwitch'), 'On', 'Off'))),
         row('Wall light switches', flag(P('d', 'wallSwitchLockout'), 'Disabled', 'Enabled')),
-        row('Started from backup switch', flag(P('d', 'backupActive'), 'Yes', 'No')),
         row('Control connection', h('b', null, B.mode() === 'live' ? 'CP4' : 'Simulator')),
-        row('Interface version', h('b', null, 'v' + C.version))]));
+        row('Interface version', h('b', null, 'v' + C.version))]),
+      svc);
   }
 
   const TABS = [
@@ -534,7 +602,9 @@
     const screen = locked ? 'lock' : mode === 'off' ? 'start' : 'session';
     if (mode !== ui.lastMode) { ui.lastMode = mode; ui.tab = mode === 'manual' ? 'video' : 'home'; ui.modal = null; }
     if (screen !== 'session') ui.modal = null;
-    const key = [screen, mode, scope().join(''), homeRoom().id, ui.tab].join('|');
+    const inUse = C.rooms.map((r) => [1, 2, 3, 4]
+      .map((n) => (B.get('d', R(r.id, 'd', 'micInUse' + n)) ? '1' : '0')).join('')).join('');
+    const key = [screen, mode, scope().join(''), homeRoom().id, ui.tab, inUse].join('|');
     if (key !== ui.key) {
       ui.key = key;
       drop(subsView);
@@ -557,19 +627,24 @@
       b.addEventListener('click', () => { window.JW_SIM.setHome(r.id); paint(); });
       return b;
     });
-    let sw = false;
-    const swB = h('button', { type: 'button', class: 'db-btn' });
-    swB.addEventListener('click', () => { sw = !sw; window.JW_SIM.backupSwitch(sw); paint(); });
+    const sw = {};
+    const swB = C.rooms.map((r, i) => {
+      const b = h('button', { type: 'button', class: 'db-btn' }, 'TOG-0' + (i + 1) + ' ' + r.name);
+      b.addEventListener('click', () => { sw[r.id] = !sw[r.id]; window.JW_SIM.backupSwitch(r.id, sw[r.id]); paint(); });
+      return b;
+    });
     const vac = h('button', { type: 'button', class: 'db-btn' }, 'Simulate empty room');
     vac.addEventListener('click', () => window.JW_SIM.vacate());
     function paint() {
       rooms.forEach((b, i) => b.classList.toggle('is-on', C.rooms[i].id === window.JW_SIM.home()));
-      swB.textContent = 'Backup switch: ' + (sw ? 'SYSTEM ON' : 'off');
-      swB.classList.toggle('is-on', sw);
+      swB.forEach((b, i) => b.classList.toggle('is-on', !!sw[C.rooms[i].id]));
     }
     paint();
     bar.append(h('span', { class: 'db-tag' }, 'DEMO'), h('span', { class: 'db-lbl' }, 'Panel in:'), ...rooms,
-      h('span', { class: 'db-sep' }), swB, vac, h('span', { class: 'db-sep' }), h('span', { class: 'db-lbl' }, 'PIN ' + window.JW_SIM.pin()));
+      h('span', { class: 'db-sep' }), h('span', { class: 'db-lbl' }, 'Backup toggles:'), ...swB,
+      h('span', { class: 'db-sep' }), vac,
+      h('span', { class: 'db-sep' }),
+      h('span', { class: 'db-lbl' }, 'PIN ' + window.JW_SIM.pin() + '  /  service ' + window.JW_SIM.svcPin()));
   }
 
   function fit() {
@@ -595,6 +670,7 @@
     buildFooter();
     ['locked', 'presetAV', 'presetAudio', 'manual', 'warming', 'cooling', 'occWarning', 'inGroupA', 'inGroupB', 'inGroupC']
       .forEach((n) => B.sub('d', P('d', n), schedule));
+    C.rooms.forEach((r) => [1, 2, 3, 4].forEach((n) => B.sub('d', R(r.id, 'd', 'micInUse' + n), schedule)));
     B.sub('a', P('a', 'homeRoom'), schedule);
     window.addEventListener('resize', fit);
     fit();

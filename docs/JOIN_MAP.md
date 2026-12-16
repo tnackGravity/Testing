@@ -1,4 +1,4 @@
-# Join Map — Jenny Wiley Conference Center UCI v0.2.0
+# Join Map — Jenny Wiley Conference Center UCI v0.3.0
 
 > Generated from `app/js/config.js` by `npm run joinmap`. Do not edit by hand.
 
@@ -41,6 +41,8 @@ All three TSW-770 panels load the same project and use the same join numbers.
 | 24 | `wallSwitchLockout` | CP4 → Panel | Lighting wall station (by others) is disabled |
 | 25 | `locked` | CP4 → Panel | Panel is locked - show PIN page |
 | 26 | `lockNow` | Panel → CP4 | Lock this panel now |
+| 27 | `svcUnlocked` | CP4 → Panel | Unlocked with the service PIN - service settings available |
+| 28 | `svcLock` | Panel → CP4 | Leave service level (back to staff level) |
 | 31 | `layoutDivided` | Both | Room layout: all divided / fb |
 | 32 | `layoutAB` | Both | Room layout: Iroquois + Shawnee / fb |
 | 33 | `layoutBC` | Both | Room layout: Shawnee + Cherokee / fb |
@@ -51,7 +53,7 @@ All three TSW-770 panels load the same project and use the same join numbers.
 | 54 | `encSync4` | CP4 → Panel | ENC-B2 HDMI sync detected |
 | 55 | `encSync5` | CP4 → Panel | ENC-C1 HDMI sync detected |
 | 56 | `encSync6` | CP4 → Panel | ENC-C2 HDMI sync detected |
-| 57 | `backupActive` | CP4 → Panel | System was started from the backup toggle switch |
+| 57 | `backupActive` | CP4 → Panel | A room in this group was started from its backup toggle switch |
 
 ### Analog
 
@@ -61,7 +63,7 @@ All three TSW-770 panels load the same project and use the same join numbers.
 | 2 | `homeRoom` | CP4 → Panel | Which room this panel is in: 1 Iroquois, 2 Shawnee, 3 Cherokee |
 | 3 | `countdownRemain` | CP4 → Panel | Warm-up / cool-down seconds remaining |
 | 4 | `countdownTotal` | CP4 → Panel | Warm-up / cool-down total seconds |
-| 5 | `occTimeoutMin` | Both | Vacancy shutdown threshold, minutes |
+| 5 | `occTimeoutMin` | Both | Vacancy shutdown threshold in minutes, stepped by 10; 0 = Never (feature off) |
 | 6 | `occWarnRemain` | CP4 → Panel | Seconds until vacancy shutdown |
 | 7 | `audioSource` | Both | Program audio source 0 none, 1-6 encoder (used when not following video) |
 | 8 | `videoAll` | Both | Route one source to every display in the group: 0 none, 1-6; fb 99 = mixed |
@@ -87,19 +89,28 @@ All three TSW-770 panels load the same project and use the same join numbers.
 | +5 | 105 | 205 | 305 | `screenDown` | Both | Screen down / down fb |
 | +6 | 106 | 206 | 306 | `screenUp` | Both | Screen up / up fb |
 | +8 | 108 | 208 | 308 | `picMute` | Both | Picture mute (blank) toggle / fb |
+| +9 | 109 | 209 | 309 | `backupSwitch` | CP4 → Panel | This room's backup toggle switch (TOG-0x) is on |
 | +10 | 110 | 210 | 310 | `occupied` | CP4 → Panel | CEN-ODT-C-POE reports occupied |
 | +31 | 131 | 231 | 331 | `lightScene1` | Both | Lighting scene: Full / fb |
 | +32 | 132 | 232 | 332 | `lightScene2` | Both | Lighting scene: Presentation (task 50%, front row off) / fb |
 | +33 | 133 | 233 | 333 | `lightScene3` | Both | Lighting scene: Dim / fb |
 | +34 | 134 | 234 | 334 | `lightScene4` | Both | Lighting scene: Off / fb |
-| +51 | 151 | 251 | 351 | `micMute1` | Both | Mic 1 (Handheld 1) mute toggle / fb |
-| +52 | 152 | 252 | 352 | `micMute2` | Both | Mic 2 (Handheld 2) mute toggle / fb |
-| +53 | 153 | 253 | 353 | `micMute3` | Both | Mic 3 (Lavalier 1) mute toggle / fb |
-| +54 | 154 | 254 | 354 | `micMute4` | Both | Mic 4 (Lavalier 2) mute toggle / fb |
+| +51 | 151 | 251 | 351 | `micMute1` | Both | Mic 1 (WLMIC1) mute toggle / fb |
+| +52 | 152 | 252 | 352 | `micMute2` | Both | Mic 2 (WLMIC2) mute toggle / fb |
+| +53 | 153 | 253 | 353 | `micMute3` | Both | Mic 3 (WLMIC3) mute toggle / fb |
+| +54 | 154 | 254 | 354 | `micMute4` | Both | Mic 4 (WLMIC4) mute toggle / fb |
 | +55 | 155 | 255 | 355 | `micMute5` | Both | Mic 5 (Front XLR 1) mute toggle / fb |
 | +56 | 156 | 256 | 356 | `micMute6` | Both | Mic 6 (Front XLR 2) mute toggle / fb |
 | +57 | 157 | 257 | 357 | `micMute7` | Both | Mic 7 (Side XLR 1) mute toggle / fb |
 | +58 | 158 | 258 | 358 | `micMute8` | Both | Mic 8 (Side XLR 2) mute toggle / fb |
+| +61 | 161 | 261 | 361 | `micInUse1` | Both | WLMIC1 in use - show in mixer (service setting) / fb |
+| +62 | 162 | 262 | 362 | `micInUse2` | Both | WLMIC2 in use / fb |
+| +63 | 163 | 263 | 363 | `micInUse3` | Both | WLMIC3 in use / fb |
+| +64 | 164 | 264 | 364 | `micInUse4` | Both | WLMIC4 in use / fb |
+| +71 | 171 | 271 | 371 | `micPaired1` | CP4 → Panel | WLMIC1 transmitter detected at the access point |
+| +72 | 172 | 272 | 372 | `micPaired2` | CP4 → Panel | WLMIC2 transmitter detected |
+| +73 | 173 | 273 | 373 | `micPaired3` | CP4 → Panel | WLMIC3 transmitter detected |
+| +74 | 174 | 274 | 374 | `micPaired4` | CP4 → Panel | WLMIC4 transmitter detected |
 
 ### Analog
 

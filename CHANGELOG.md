@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.3.0 — 2026-12-15
+
+Carries out the comments on submittal 274100, returned *Approved as Marked* by Braidline
+Project Group on 17 Nov 2026. `docs/SUBMITTAL_RESPONSES.md` answers each comment.
+
+- Microphone channels renamed: each room's access point is labelled with the room name and
+  holds WLMIC1–4; wall plate inputs stay Front / Side XLR 1–2. The mixer is grouped by source
+  rather than listed flat.
+- Wireless channels can be switched out of use and back, so transmitters can be added,
+  replaced or re-synced. Service page shows a transmitter-detected indicator per channel.
+  Channels that are off are hidden from the mixer and stay muted.
+  New room joins +61..+64 (in use) and +71..+74 (detected).
+- Automatic shutdown steps in 10 minute increments between 10 and 120, with **Never** one step
+  below the minimum. At Never the empty-room warning never appears. Analog join 5 carries 0.
+- Two PINs: one for KY Parks staff, one for the AVC / servicer. Both open the room; the
+  service PIN also opens the service settings. New joins D27 (service level) and D28 (leave).
+- Three backup toggles, one per room, replacing the single rack switch. New room join +9.
+- Cherokee ENC-C1 renamed from "Floor Box" to "Side Wall Plate": the floor box was removed and
+  a wall box used per Addendum.
+- Shade removal confirmed — roller shades are manual. A/E still to advise whether disabled
+  shade programming should remain for future use.
+
+Still open: lighting zones (coordinate with EC/LD), brand colours and logo (coordinate with
+Parks and Architect), PIN values, wall plate engraving text.
+
+
 ## v0.2.0 — 2026-11-15
 
 - Removed shade control: the Shades tab, the Shades card on the Conference page, and room joins +41 to +43 (now unused)

@@ -3,7 +3,7 @@
 Crestron HTML5 (CH5) user interface for the three-way divisible conference room at Jenny Wiley State Resort Park: Iroquois (106), Shawnee (107) and Cherokee (108).
 
 - **Target:** 3 × Crestron TSW-770 (1280 × 800), one per room, controlled by one CP4
-- **Status:** v0.2.0 — second UCI revision, for review. The CP4 program has not been written yet.
+- **Status:** v0.3.0 — third UCI revision, for review. Submittal 274100 was returned *Approved as Marked* by Braidline Project Group on 17 Nov 2026; this revision carries out those comments. The CP4 program has not been written yet.
 - **Basis:** Section 274100 (April 2026), especially 3.2 Programming; drawings AV-301, AV-302, AV-601, AV-602 (project 002283)
 
 ## Try the demo
@@ -67,6 +67,8 @@ app/                    The interface. This folder is what gets archived to .ch5
 docs/
   JOIN_MAP.md           Generated from config.js — npm run joinmap
   SPEC_TRACE.md         Spec 3.2 requirement → screen
+  SUBMITTAL_RESPONSES.md  Every review comment and what was done about it
+  JennyWiley_UCI_*_Review.pdf  Page-by-page review sets
 tools/                  Join map generator, CrComLib copy script
 .github/workflows/      GitHub Pages demo
 ```
@@ -96,20 +98,28 @@ Every panel runs the same project with the same join numbers.
 
 The CP4 tells each panel which rooms are in its group. The panel then shows controls for exactly those rooms, so panels in a combined group mirror each other.
 
-## Assumptions to confirm
+## Settled by the submittal review
 
-These were decided to get a first revision built. Each is isolated so a change is small.
+Returned *Approved as Marked*, 17 Nov 2026. `docs/SUBMITTAL_RESPONSES.md` lists every comment and what was done. In short:
 
-1. **Colours.** The parks.ky.gov stylesheet could not be read programmatically, so the palette (forest green, parchment, trail-marker gold) is an interpretation of the Kentucky State Parks look, not sampled values. It is dark on purpose, so the panel does not glare in a room dimmed for projection. Everything lives in `app/css/tokens.css`.
-2. **No logo.** The header uses a text wordmark and a generic ridge mark. Supply the approved Kentucky State Parks artwork if it should appear.
-3. **Shades.** Shade control was removed in v0.2.0 at the integrator's direction; AV-601 shows no shade controller. The spec still mentions it (2.0.B, 3.2 Preset 2), so this is a recorded deviation. Room joins +41 to +43 are left unused in case it returns.
-4. **Lighting zones.** Two zones per room are assumed (Front Row, Task Lighting) with four scenes. Real zone names, counts and nLight scene numbers need to come from the lighting provider.
-5. **Backup switch.** Spec 3.2.d describes one switch at the rack that powers on all rooms, divided, in Preset 1. AV-601 shows three (TOG-01/02/03), one per room. The simulator follows the spec wording.
-6. **Combining while running.** When rooms join a group that is already on, the simulator applies the running preset to the whole group. The spec does not say.
-7. **Cherokee audio.** Cherokee has two amplifier zones (C1, C2); the interface treats them as one room volume.
-8. **Microphones.** Four wireless (2 handheld, 2 lavalier) and four wired XLR inputs per room, per AV-602.
-9. **PIN.** 4–6 digits, checked by the CP4. Whether to use a lockout at all, and the PIN, are the owner's call.
-10. **Vacancy shutdown.** Default 30 minutes with a 30-second on-screen warning; adjustable on the System page.
+1. **Shades.** Roller shades are manual (BPG). Shade control stays out of the AV system. Room joins +41 to +43 remain unused. The A/E is to advise whether shade programming should be present but disabled for future use — see "Still open" below.
+2. **Backup switch.** Three toggles, one per room (TOG-01/02/03), replacing the single rack switch in the spec wording.
+3. **Combining while running.** A room joining a running group adopts that group's preset. Confirmed.
+4. **One source when combined.** With the rooms combined, one source goes to all projectors. Confirmed.
+5. **Microphone names.** Each room's access point is labelled with the room name; its channels are WLMIC1–4. Wall plate inputs stay labelled XLR 1–2.
+6. **Wireless microphones** can be taken out of use and brought back, so transmitters can be added, replaced or re-synced. Service page, behind the service PIN.
+7. **Automatic shutdown** steps in 10 minute increments and can be set to Never. At Never, the empty-room warning does not appear.
+8. **PINs.** Two: one for KY Parks staff, one for the AVC / servicer. Both open the room; the service PIN also opens the service settings.
+9. **Cherokee sources.** The floor box was removed by Addendum and a wall box used instead, so ENC-C1 is now "Side Wall Plate".
+
+## Still open
+
+1. **Lighting zones.** Two zones per room are still placeholders (Front Row, Task Lighting) with four scenes. To be coordinated with the EC / lighting designer. BPG requires the A/V programming technician on site the same day as lighting system programming.
+2. **Shade programming.** A/E to advise whether to leave the programming present but disabled for future use. `features.shades` in `config.js` plus the reserved joins make this a small change either way.
+3. **Colours and logo.** The palette is an interpretation of the Kentucky State Parks look, not sampled brand values, and no Parks logo is used. To be coordinated with Parks and the Architect. Everything lives in `app/css/tokens.css`.
+4. **PIN values.** Both PINs still need to be set by Parks and by the AVC.
+5. **Wall plate engraving.** Source names should match the engraving on the plates; final text to be confirmed.
+6. **Cherokee audio.** Cherokee has two amplifier zones (C1, C2); the interface treats them as one room volume.
 
 ## Revision workflow
 

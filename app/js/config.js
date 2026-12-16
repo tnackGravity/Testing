@@ -9,7 +9,7 @@
   'use strict';
 
   var CONFIG = {
-    version: '0.2.0',
+    version: '0.3.0',
     site: 'Jenny Wiley',
     siteSub: 'Conference Center',
     panel: { width: 1280, height: 800, model: 'TSW-770' },
@@ -25,16 +25,19 @@
       {
         id: 'A', n: 1, name: 'Iroquois', number: '106', panel: 'TP-A1', screenWall: 'west',
         display: { projector: 'PRJ-A1', decoder: 'DEC-A1', screen: 'SRN-A1' },
+        ap: 'Iroquois AP',
         lightZones: ['Front Row', 'Task Lighting']
       },
       {
         id: 'B', n: 2, name: 'Shawnee', number: '107', panel: 'TP-B1', screenWall: 'north',
         display: { projector: 'PRJ-B1', decoder: 'DEC-B1', screen: 'SRN-B1' },
+        ap: 'Shawnee AP',
         lightZones: ['Front Row', 'Task Lighting']
       },
       {
         id: 'C', n: 3, name: 'Cherokee', number: '108', panel: 'TP-C1', screenWall: 'east',
         display: { projector: 'PRJ-C1', decoder: 'DEC-C1', screen: 'SRN-C1' },
+        ap: 'Cherokee AP',
         lightZones: ['Front Row', 'Task Lighting']
       }
     ],
@@ -45,16 +48,19 @@
       { n: 2, id: 'ENC-A2', room: 'A', name: 'Side Wall Plate' },
       { n: 3, id: 'ENC-B1', room: 'B', name: 'Front Wall Plate' },
       { n: 4, id: 'ENC-B2', room: 'B', name: 'Side Wall Plate' },
-      { n: 5, id: 'ENC-C1', room: 'C', name: 'Floor Box' },
+      { n: 5, id: 'ENC-C1', room: 'C', name: 'Side Wall Plate' },
       { n: 6, id: 'ENC-C2', room: 'C', name: 'Front Wall Plate' }
     ],
 
-    /* Eight mixer channels per room: 4 x Shure MXW + 4 x RDL DD-BN22 XLR inputs */
+    /* Eight mixer channels per room: 4 x Shure MXW (wireless) + 4 x RDL DD-BN22 XLR inputs.
+     * Wireless channels are WLMIC1-4 under that room's access point, per submittal review.
+     * Wireless channels can be taken out of use on the service page when a transmitter is
+     * removed, replaced or re-synced; wired XLR inputs are fixed. */
     mics: [
-      { n: 1, name: 'Handheld 1', kind: 'wireless' },
-      { n: 2, name: 'Handheld 2', kind: 'wireless' },
-      { n: 3, name: 'Lavalier 1', kind: 'wireless' },
-      { n: 4, name: 'Lavalier 2', kind: 'wireless' },
+      { n: 1, name: 'WLMIC1', kind: 'wireless', wl: 1 },
+      { n: 2, name: 'WLMIC2', kind: 'wireless', wl: 2 },
+      { n: 3, name: 'WLMIC3', kind: 'wireless', wl: 3 },
+      { n: 4, name: 'WLMIC4', kind: 'wireless', wl: 4 },
       { n: 5, name: 'Front XLR 1', kind: 'wired' },
       { n: 6, name: 'Front XLR 2', kind: 'wired' },
       { n: 7, name: 'Side XLR 1', kind: 'wired' },
@@ -68,6 +74,13 @@
       { n: 4, name: 'Off' }
     ],
     lightSteps: [0, 25, 50, 75, 100],
+
+    /* Vacancy shutdown: stepped in 10 minute increments, with "Never" past the maximum.
+     * 0 minutes on the analog join means Never - no vacancy warning and no vacancy shutdown. */
+    occStepMin: 10,
+    occMinMin: 10,
+    occMaxMin: 120,
+    OCC_NEVER: 0,
 
     /* Layouts the two operable partitions allow */
     layouts: [
@@ -118,6 +131,8 @@
           wallSwitchLockout: { j: 24, dir: 'fb',   d: 'Lighting wall station (by others) is disabled' },
           locked:            { j: 25, dir: 'fb',   d: 'Panel is locked - show PIN page' },
           lockNow:           { j: 26, dir: 'tx',   d: 'Lock this panel now' },
+          svcUnlocked:       { j: 27, dir: 'fb',   d: 'Unlocked with the service PIN - service settings available' },
+          svcLock:           { j: 28, dir: 'tx',   d: 'Leave service level (back to staff level)' },
           layoutDivided:     { j: 31, dir: 'both', d: 'Room layout: all divided / fb' },
           layoutAB:          { j: 32, dir: 'both', d: 'Room layout: Iroquois + Shawnee / fb' },
           layoutBC:          { j: 33, dir: 'both', d: 'Room layout: Shawnee + Cherokee / fb' },
@@ -128,14 +143,14 @@
           encSync4:          { j: 54, dir: 'fb',   d: 'ENC-B2 HDMI sync detected' },
           encSync5:          { j: 55, dir: 'fb',   d: 'ENC-C1 HDMI sync detected' },
           encSync6:          { j: 56, dir: 'fb',   d: 'ENC-C2 HDMI sync detected' },
-          backupActive:      { j: 57, dir: 'fb',   d: 'System was started from the backup toggle switch' }
+          backupActive:      { j: 57, dir: 'fb',   d: 'A room in this group was started from its backup toggle switch' }
         },
         a: {
           progVolume:      { j: 1, dir: 'both', d: 'Program (loudspeaker) level 0-65535' },
           homeRoom:        { j: 2, dir: 'fb',   d: 'Which room this panel is in: 1 Iroquois, 2 Shawnee, 3 Cherokee' },
           countdownRemain: { j: 3, dir: 'fb',   d: 'Warm-up / cool-down seconds remaining' },
           countdownTotal:  { j: 4, dir: 'fb',   d: 'Warm-up / cool-down total seconds' },
-          occTimeoutMin:   { j: 5, dir: 'both', d: 'Vacancy shutdown threshold, minutes' },
+          occTimeoutMin:   { j: 5, dir: 'both', d: 'Vacancy shutdown threshold in minutes, stepped by 10; 0 = Never (feature off)' },
           occWarnRemain:   { j: 6, dir: 'fb',   d: 'Seconds until vacancy shutdown' },
           audioSource:     { j: 7, dir: 'both', d: 'Program audio source 0 none, 1-6 encoder (used when not following video)' },
           videoAll:        { j: 8, dir: 'both', d: 'Route one source to every display in the group: 0 none, 1-6; fb 99 = mixed' }
@@ -158,19 +173,28 @@
           screenDown:  { o: 5,  dir: 'both', d: 'Screen down / down fb' },
           screenUp:    { o: 6,  dir: 'both', d: 'Screen up / up fb' },
           picMute:     { o: 8,  dir: 'both', d: 'Picture mute (blank) toggle / fb' },
+          backupSwitch:{ o: 9,  dir: 'fb',   d: 'This room\'s backup toggle switch (TOG-0x) is on' },
           occupied:    { o: 10, dir: 'fb',   d: 'CEN-ODT-C-POE reports occupied' },
           lightScene1: { o: 31, dir: 'both', d: 'Lighting scene: Full / fb' },
           lightScene2: { o: 32, dir: 'both', d: 'Lighting scene: Presentation (task 50%, front row off) / fb' },
           lightScene3: { o: 33, dir: 'both', d: 'Lighting scene: Dim / fb' },
           lightScene4: { o: 34, dir: 'both', d: 'Lighting scene: Off / fb' },
-          micMute1:    { o: 51, dir: 'both', d: 'Mic 1 (Handheld 1) mute toggle / fb' },
-          micMute2:    { o: 52, dir: 'both', d: 'Mic 2 (Handheld 2) mute toggle / fb' },
-          micMute3:    { o: 53, dir: 'both', d: 'Mic 3 (Lavalier 1) mute toggle / fb' },
-          micMute4:    { o: 54, dir: 'both', d: 'Mic 4 (Lavalier 2) mute toggle / fb' },
+          micMute1:    { o: 51, dir: 'both', d: 'Mic 1 (WLMIC1) mute toggle / fb' },
+          micMute2:    { o: 52, dir: 'both', d: 'Mic 2 (WLMIC2) mute toggle / fb' },
+          micMute3:    { o: 53, dir: 'both', d: 'Mic 3 (WLMIC3) mute toggle / fb' },
+          micMute4:    { o: 54, dir: 'both', d: 'Mic 4 (WLMIC4) mute toggle / fb' },
           micMute5:    { o: 55, dir: 'both', d: 'Mic 5 (Front XLR 1) mute toggle / fb' },
           micMute6:    { o: 56, dir: 'both', d: 'Mic 6 (Front XLR 2) mute toggle / fb' },
           micMute7:    { o: 57, dir: 'both', d: 'Mic 7 (Side XLR 1) mute toggle / fb' },
-          micMute8:    { o: 58, dir: 'both', d: 'Mic 8 (Side XLR 2) mute toggle / fb' }
+          micMute8:    { o: 58, dir: 'both', d: 'Mic 8 (Side XLR 2) mute toggle / fb' },
+          micInUse1:   { o: 61, dir: 'both', d: 'WLMIC1 in use - show in mixer (service setting) / fb' },
+          micInUse2:   { o: 62, dir: 'both', d: 'WLMIC2 in use / fb' },
+          micInUse3:   { o: 63, dir: 'both', d: 'WLMIC3 in use / fb' },
+          micInUse4:   { o: 64, dir: 'both', d: 'WLMIC4 in use / fb' },
+          micPaired1:  { o: 71, dir: 'fb',   d: 'WLMIC1 transmitter detected at the access point' },
+          micPaired2:  { o: 72, dir: 'fb',   d: 'WLMIC2 transmitter detected' },
+          micPaired3:  { o: 73, dir: 'fb',   d: 'WLMIC3 transmitter detected' },
+          micPaired4:  { o: 74, dir: 'fb',   d: 'WLMIC4 transmitter detected' }
         },
         a: {
           videoSource: { o: 1,  dir: 'both', d: 'Display source: 0 none, 1-6 encoder' },
@@ -205,6 +229,10 @@
   };
   CONFIG.room = function (id) {
     for (var i = 0; i < CONFIG.rooms.length; i++) if (CONFIG.rooms[i].id === id) return CONFIG.rooms[i];
+    return null;
+  };
+  CONFIG.mic = function (n) {
+    for (var i = 0; i < CONFIG.mics.length; i++) if (CONFIG.mics[i].n === n) return CONFIG.mics[i];
     return null;
   };
   CONFIG.source = function (n) {
