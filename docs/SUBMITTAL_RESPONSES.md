@@ -57,3 +57,11 @@ Submittal page numbers below are the pages of the returned PDF; review pages are
 |---|---|
 | Shades are removed completely. | Closes G2 and G4. No shade control, no disabled programming left in place, no reserved joins. The open question is struck from the review set. |
 | Multiple PIN codes: one for AV with any special troubleshooting pages, one for day-to-day use. | Confirms the two-PIN scheme and extends it. The AV service PIN now opens a **Service** tab that only exists at that level, with four pages: **Devices** (online state for every device on AV-601 / AV-602, with a fault marker), **Signal** (which wall plates have a source, what each projector is showing), **Wireless mics** (moved here from the System page), and **Projectors** (connection, power, picture, light source hours). The day-to-day PIN sees none of it. |
+
+## Owner direction, 15 December 2026 (second round)
+
+| Direction | Response |
+|---|---|
+| PIN values: AVC and Parks codes provided. | Set. The codes are **not** stored in this repository, which is public: the CP4 checks the PIN and the panel only sends the digits. A git-ignored `app/js/pins.local.js` lets the simulator run with the real codes for a demo; without it it uses 1234 and 9876. |
+| Cherokee volume: correct, there should be only one variable controlling that room's volume. | Confirmed, no change. One volume variable per room; Cherokee's two amplifier zones (C1, C2) follow it together. Closed. |
+| Under the service section, a setup page for the technician to update IP addresses and connection details for the other devices. | **Added.** Service > Setup lists every device on AV-601 / AV-602 with its address and port. Edit opens an on-screen keypad; saving writes the value to the CP4 and reconnects. Room serial joins +1..+8 and analog +41..+48; panel serial 11..14 and analog 11..14; panel digital 71 (apply) and 72 (reconnecting). Defaults are placeholders on a 10.0.2.x scheme until the network design is settled. |

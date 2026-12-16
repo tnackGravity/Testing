@@ -22,9 +22,12 @@ const appUrl = 'file://' + path.join(repo, 'app', 'index.html') + '?sim=1';
 
   const w = ms => page.waitForTimeout(ms);
   const shot = async n => { await w(300); await page.screenshot({ path: `${out}/${n}.png` }); };
-  const pin = async (code) => {
+  // PINs come from the simulator, so a local override does not break the capture and the
+  // real codes never reach a screenshot (the demo bar, which shows them, is hidden above).
+  const pin = async (which) => {
     await page.locator('.pin-pad').waitFor();
-    await page.evaluate(c => JW_BRIDGE.setS(JW_CONFIG.P('s', 'pinEntry'), c), code || '1234');
+    await page.evaluate(k => JW_BRIDGE.setS(JW_CONFIG.P('s', 'pinEntry'),
+      k === 'service' ? JW_SIM.svcPin() : JW_SIM.pin()), which || 'staff');
     await w(220);
   };
   const pulse = n => page.evaluate(n => JW_BRIDGE.pulse(JW_CONFIG.P('d', n)), n);
@@ -54,15 +57,21 @@ const appUrl = 'file://' + path.join(repo, 'app', 'index.html') + '?sim=1';
   await pulse('shutdown'); await w(1500); await shot('cool'); await w(11500);
 
   /* ---- service PIN: the Service tab ---- */
-  await pin('9876');
+  await pin('service');
   await pulse('presetAV'); await w(10800);
   // a fault is simulated so the Devices page shows both states at once
   await page.evaluate(() => JW_SIM.fault(true)); await w(400);
   await nav('Service'); await shot('svc-devices');
   for (const [t, n] of [['Signal', 'svc-signal'], ['Wireless mics', 'svc-mics'],
-    ['Projectors', 'svc-projectors']]) {
+    ['Projectors', 'svc-projectors'], ['Setup', 'svc-setup']]) {
     await page.locator('.chip-row button', { hasText: t }).click(); await shot(n);
   }
+  // the address editor, part way through typing
+  await page.locator('.dev-row', { hasText: 'PRJ-A1' }).first().locator('button').click(); await w(300);
+  for (let i = 0; i < 4; i++) await page.locator('.net-pad button').nth(11).click();
+  for (const i of [0, 10]) await page.locator('.net-pad button').nth(i).click();
+  await shot('svc-setup-edit');
+  await page.locator('.ov-actions button', { hasText: 'Cancel' }).click(); await w(300);
   await page.evaluate(() => JW_SIM.fault(false)); await w(400);
 
   /* ---- audio only, manual ---- */

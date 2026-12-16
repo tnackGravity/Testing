@@ -1,6 +1,6 @@
 # Spec trace — Section 274100, 3.2 Programming
 
-Where each requirement lives in UCI v0.4.0. "CP4" marks behaviour the control program must perform; the simulator (`app/js/sim.js`) already models it.
+Where each requirement lives in UCI v0.5.0. "CP4" marks behaviour the control program must perform; the simulator (`app/js/sim.js`) already models it.
 
 | Spec | Requirement | In the interface | CP4 |
 |---|---|---|---|
@@ -36,7 +36,7 @@ Where each requirement lives in UCI v0.4.0. "CP4" marks behaviour the control pr
 | e.1.e | Wall switch re-enabled | Banner clears | ✔ |
 | e.1.f | Return to PIN lockout (if used) | Lock page after cool-down | ✔ |
 | e.1.g | Lights to 0 % or another preset | Simulator uses 0 % | ✔ |
-| f | **Optional touch panel lockout** | PIN page; on/off on System tab; "Lock now" in header. Two PINs: a day-to-day PIN, and an AV service PIN that also opens the Service tab (device status, signal, wireless mic setup, projector hours) | ✔ |
+| f | **Optional touch panel lockout** | PIN page; on/off on System tab; "Lock now" in header. Two PINs: a day-to-day PIN, and an AV service PIN that also opens the Service tab (device status, signal, wireless mic setup, projector hours, device addresses). Codes are held by the CP4, not the panel | ✔ |
 | g | **Occupancy shutdown** | "Is anyone still here?" overlay with countdown and Keep system on; threshold on System tab in 10 minute steps, or Never, which switches the feature and its warning off | ✔ |
 
 ## Drawing items carried into the interface

@@ -443,8 +443,9 @@
       { id: 'devices', name: 'Devices', icon: 'list' },
       { id: 'signal', name: 'Signal', icon: 'video' },
       { id: 'mics', name: 'Wireless mics', icon: 'mic' },
-      { id: 'projectors', name: 'Projectors', icon: 'projector' }
-    ];
+      { id: 'projectors', name: 'Projectors', icon: 'projector' },
+      { id: 'setup', name: 'Setup', icon: 'wrench', feature: 'deviceSetup' }
+    ].filter((x) => !x.feature || C.features[x.feature]);
     const sub = SUBS.filter((x) => x.id === ui.svcTab)[0] || SUBS[0];
     const faultPill = h('span', { class: 'fault-pill' }, icon('alert'), h('span', null, 'Device offline'));
     bind('d', P('d', 'anyFault'), (v) => { faultPill.hidden = !v; });
@@ -523,6 +524,35 @@
           });
           return card(r.ap, rows, 'card-tight');
         })));
+    } else if (sub.id === 'setup') {
+      const busy = h('p', { class: 'banner' }, icon('plug'),
+        h('span', null, 'Saving the new address and reconnecting.'));
+      bind('d', P('d', 'setupBusy'), (v) => { busy.hidden = !v; });
+      /* one editable row: device, current address and port, Edit */
+      const netRow = (label, what, roomId, dev) => {
+        const addrJ = roomId ? R(roomId, 's', C.addrJoin(dev.k)) : P('s', C.addrJoin(dev.k));
+        const portJ = roomId ? R(roomId, 'a', C.portJoin(dev.k)) : P('a', C.portJoin(dev.k));
+        const addr = h('span', { class: 'net-addr' });
+        const port = h('span', { class: 'net-port' });
+        bind('s', addrJ, (v) => { addr.textContent = v || '-'; });
+        bind('a', portJ, (v) => { port.textContent = v ? ':' + v : ''; });
+        return h('div', { class: 'dev-row' },
+          h('span', { class: 'dev-id' }, label),
+          h('span', { class: 'dev-what' }, what),
+          addr, port,
+          btn('btn-edit', 'Edit', () => {
+            ui.modal = { type: 'net', roomId: roomId || '', devKey: dev.k, label: label, what: what };
+            overlay();
+          }));
+      };
+      body = h('div', { class: 'stack' }, busy,
+        h('p', { class: 'hint' }, 'Addresses the CP4 uses to reach each device. Saving reconnects the '
+          + 'processor; it does not change the setting inside the device.'),
+        h('div', { class: 'dev-grid grow' },
+          C.rooms.map((r) => card(r.name, C.roomDevices.map((d) =>
+            netRow(C.devId(d, r.id), d.what, r.id, d)), 'card-tight')),
+          card('Shared by all three rooms', C.sharedDevices.map((d) =>
+            netRow(d.id, d.what, '', d)), 'card-tight')));
     } else {
       body = h('div', { class: 'cols cols-even' }, C.rooms.map((r) => {
         const kv = (label, el) => h('div', { class: 'kv' }, h('span', null, label), el);
@@ -652,7 +682,8 @@
   function overlay() {
     const cooling = B.get('d', P('d', 'cooling')), warming = B.get('d', P('d', 'warming'));
     const occ = B.get('d', P('d', 'occWarning')), locked = B.get('d', P('d', 'locked'));
-    let kind = cooling ? 'cool' : warming ? 'warm' : occ ? 'occ' : ui.modal ? ui.modal.type + (ui.modal.n || '') : '';
+    let kind = cooling ? 'cool' : warming ? 'warm' : occ ? 'occ'
+      : ui.modal ? ui.modal.type + (ui.modal.n || '') + (ui.modal.devKey || '') + (ui.modal.roomId || '') : '';
     if (locked && kind !== 'cool') kind = '';
     if (kind === ui.okey) return;
     ui.okey = kind;
@@ -680,6 +711,60 @@
         h('p', null, 'Projectors turn off, screens go up, microphones and speakers mute, and the lights turn off.'),
         h('div', { class: 'ov-actions' }, btn('btn-ghost', 'Cancel', close),
           btn('btn-danger-solid', 'Shut down', () => { ui.modal = null; B.pulse(P('d', 'shutdown')); overlay(); })));
+    } else if (ui.modal.type === 'net') {
+      const m = ui.modal;
+      const addrJ = m.roomId ? R(m.roomId, 's', C.addrJoin(m.devKey)) : P('s', C.addrJoin(m.devKey));
+      const portJ = m.roomId ? R(m.roomId, 'a', C.portJoin(m.devKey)) : P('a', C.portJoin(m.devKey));
+      let addr = B.get('s', addrJ) || '';
+      let port = String(B.get('a', portJ) || '');
+      let field = 'addr';
+      const aEl = h('div', { class: 'net-f' });
+      const pEl = h('div', { class: 'net-f' });
+      const warn = h('p', { class: 'net-warn' }, 'Enter an address like 10.0.2.34');
+      const save = btn('btn-primary', 'Save');
+      const paint = () => {
+        const ok = C.validAddr(addr) && +port > 0 && +port <= 65535;
+        aEl.textContent = addr || ' ';
+        pEl.textContent = port || ' ';
+        aEl.classList.toggle('is-focus', field === 'addr');
+        pEl.classList.toggle('is-focus', field === 'port');
+        warn.hidden = ok;
+        save.disabled = !ok;
+        save.classList.toggle('is-disabled', !ok);
+      };
+      const type = (ch) => {
+        if (field === 'addr') { if (addr.length < 15) addr += ch; }
+        else if (ch !== '.' && port.length < 5) port += ch;
+        paint();
+      };
+      const keyBtn = (label, fn, cls) => btn('btn-key ' + (cls || ''), label, fn);
+      const pad = h('div', { class: 'pin-pad net-pad' },
+        [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => keyBtn(String(n), () => type(String(n)))),
+        keyBtn('.', () => type('.'), 'btn-key-alt'),
+        keyBtn('0', () => type('0')),
+        keyBtn(icon('back'), () => {
+          if (field === 'addr') addr = addr.slice(0, -1); else port = port.slice(0, -1);
+          paint();
+        }, 'btn-key-alt'));
+      save.addEventListener('click', () => {
+        B.setA(portJ, +port);
+        B.setS(addrJ, addr);
+        B.pulse(P('d', 'setupApply'));
+        ui.modal = null;
+        overlay();
+      });
+      paint();
+      box = h('div', { class: 'ov-box ov-modal ov-net' },
+        h('h2', { class: 'display' }, m.label),
+        h('p', { class: 'hint' }, m.what + (m.roomId ? '  -  ' + C.room(m.roomId).name : '  -  shared')),
+        h('div', { class: 'net-fields' },
+          h('button', { class: 'net-field', type: 'button', onclick: () => { field = 'addr'; paint(); } },
+            h('span', { class: 'net-lbl' }, 'Address'), aEl),
+          h('button', { class: 'net-field net-field-sm', type: 'button', onclick: () => { field = 'port'; paint(); } },
+            h('span', { class: 'net-lbl' }, 'Port'), pEl)),
+        warn, pad,
+        h('div', { class: 'ov-actions' },
+          btn('btn-ghost', 'Cancel', () => { ui.modal = null; overlay(); }), save));
     } else {
       const l = C.layouts[ui.modal.n - 1];
       const joinName = ['layoutDivided', 'layoutAB', 'layoutBC', 'layoutAll'][l.n - 1];

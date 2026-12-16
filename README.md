@@ -3,7 +3,7 @@
 Crestron HTML5 (CH5) user interface for the three-way divisible conference room at Jenny Wiley State Resort Park: Iroquois (106), Shawnee (107) and Cherokee (108).
 
 - **Target:** 3 × Crestron TSW-770 (1280 × 800), one per room, controlled by one CP4
-- **Status:** v0.4.0 — fourth UCI revision, for review. Submittal 274100 was returned *Approved as Marked* by Braidline Project Group on 17 Nov 2026; v0.3.0 carried out those comments and v0.4.0 carries out the owner's follow-up direction of 15 Dec 2026. The CP4 program has not been written yet.
+- **Status:** v0.5.0 — fifth UCI revision, for review. Submittal 274100 was returned *Approved as Marked* by Braidline Project Group on 17 Nov 2026; v0.3.0 carried out those comments; v0.4.0 and v0.5.0 carry out the owner's follow-up direction of 15 Dec 2026. The CP4 program has not been written yet.
 - **Basis:** Section 274100 (April 2026), especially 3.2 Programming; drawings AV-301, AV-302, AV-601, AV-602 (project 002283)
 
 ## Try the demo
@@ -43,7 +43,7 @@ Add `?room=B` to the URL to start at the Shawnee panel. Demo warm-up and cool-do
 | Displays | Projector power, screen up/down, picture blank |
 | Room Layout | Divide or combine: all divided, Iroquois+Shawnee, Shawnee+Cherokee, all combined |
 | System | Vacancy timeout, PIN lock on/off, status |
-| Service | Behind the AV service PIN: device status, signal checks, wireless microphone setup, projector hours |
+| Service | Behind the AV service PIN: device status, signal checks, wireless microphone setup, projector hours, and device addresses |
 
 Room volume, Low/Med/High, speaker mute, mic mute and Shut down stay on screen for the whole session. Warm-up, cool-down, vacancy warning and confirmations appear as overlays.
 
@@ -110,17 +110,19 @@ Returned *Approved as Marked*, 17 Nov 2026. `docs/SUBMITTAL_RESPONSES.md` lists 
 5. **Microphone names.** Each room's access point is labelled with the room name; its channels are WLMIC1–4. Wall plate inputs stay labelled XLR 1–2.
 6. **Wireless microphones** can be taken out of use and brought back, so transmitters can be added, replaced or re-synced. Service page, behind the service PIN.
 7. **Automatic shutdown** steps in 10 minute increments and can be set to Never. At Never, the empty-room warning does not appear.
-8. **PINs.** Two levels. The day-to-day PIN opens the room and the everyday pages. The AV service PIN opens the room *and* the Service tab — device status, signal checks, wireless microphone setup and projector hours. Values still to be set.
+8. **PINs.** Two levels, and the values are set. The day-to-day PIN opens the room and the everyday pages. The AV service PIN opens the room *and* the Service tab — device status, signal checks, wireless microphone setup, projector hours and device setup.
+
+   **The real PIN values are not in this repository, which is public.** The CP4 program checks the PIN: the panel sends the digits on serial join 1 and never holds the codes. For a demo with the real codes, copy `app/js/pins.local.js.example` to `app/js/pins.local.js` (git-ignored) and put them there. Without it the simulator uses 1234 and 9876.
+9. **Cherokee volume.** One variable controls that room's volume; its two amplifier zones (C1, C2) follow it together. Confirmed 15 Dec 2026.
+10. **Device addresses.** Service > Setup lets a technician change the address and port the CP4 uses for any device, from the panel, with an on-screen keypad.
 9. **Cherokee sources.** The floor box was removed by Addendum and a wall box used instead, so ENC-C1 is now "Side Wall Plate".
 
 ## Still open
 
 1. **Lighting zones.** Two zones per room are still placeholders (Front Row, Task Lighting) with four scenes. To be coordinated with the EC / lighting designer. BPG requires the A/V programming technician on site the same day as lighting system programming.
 2. **Colours and logo.** The palette is an interpretation of the Kentucky State Parks look, not sampled brand values, and no Parks logo is used. To be coordinated with Parks and the Architect. Everything lives in `app/css/tokens.css`.
-3. **PIN values.** Both PINs need to be set: one by Parks for day-to-day use, one by the AVC for service.
-4. **Wall plate engraving.** Source names should match the engraving on the plates; final text to be confirmed.
-5. **Cherokee audio.** Cherokee has two amplifier zones (C1, C2); the interface treats them as one room volume.
-6. **Device health reporting.** The Service tab shows an online state for every device on AV-601 / AV-602. Which of them actually report status depends on the final device list and how each is connected; to be confirmed when the CP4 program is written.
+3. **Wall plate engraving.** Source names should match the engraving on the plates; final text to be confirmed.
+4. **Device list and addressing.** The default addresses and ports on the Setup page are placeholders on a 10.0.2.x scheme. The real addressing scheme, and which devices can report status at all, need confirming against the final device list and the network design.
 
 ## Revision workflow
 

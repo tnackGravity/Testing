@@ -11,9 +11,9 @@ from reportlab.pdfgen import canvas
 
 SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots')
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs',
-                   'JennyWiley_UCI_v0.4_Review.pdf')
+                   'JennyWiley_UCI_v0.5_Review.pdf')
 
-REV = 'UCI v0.4.0'
+REV = 'UCI v0.5.0'
 DATE = 'December 15, 2026'
 PROJECT = 'Jenny Wiley Conference Center'
 SUB = 'Touch Panel Interface Review'
@@ -33,30 +33,26 @@ BOXBG = (0.97, 0.97, 0.955)
 
 # Changes made in answer to the returned submittal. (source, comment, what was done)
 CHANGES = [
+    ('Owner, 15 Dec', 'PIN values: one for the AVC, one for Parks.',
+     'Set. The codes are deliberately not written into the project repository, which is public. '
+     'The processor checks the PIN; the panel only sends the digits and never holds a code. A '
+     'local file that is kept out of the repository lets the simulator run with the real codes '
+     'for a demo.'),
+    ('Owner, 15 Dec', 'Under the service section, a setup page for the technician to update IP '
+     'addresses and connection details for the other devices.',
+     'Added as the fifth service page. Every device on AV-601 and AV-602 with its address and '
+     'port; Edit opens an on-screen keypad. Saving writes the value to the processor and '
+     'reconnects. Pages 19 and 20.'),
+    ('Owner, 15 Dec', 'Cherokee volume: one variable should control that room\'s volume.',
+     'Confirmed, no change. One volume per room, and Cherokee\'s two amplifier zones follow it '
+     'together.'),
     ('Owner, 15 Dec', 'Shades are removed completely.',
-     'Closed. No shade control, no programming left in place but disabled, and no reserved '
-     'joins. The question that was on the back page of the last set is struck.'),
-    ('Owner, 15 Dec', 'Multiple PIN codes: one for AV with any special troubleshooting pages, '
-     'one for day-to-day use.',
-     'Two levels. The day-to-day PIN opens the room and the everyday pages, and nothing else '
-     'changes for staff. The AV service PIN opens a Service tab that does not exist at the '
-     'other level. Pages 2, 16 to 20.'),
-    ('Service tab', 'Devices',
-     'Every device on AV-601 and AV-602, grouped by room with the shared gear alongside, each '
-     'reading online or offline. A marker appears beside the page tabs whenever anything is '
-     'down, so it is visible from any of the four pages. Page 17.'),
-    ('Service tab', 'Signal',
-     'Which wall plates have a source plugged in, and what each projector is being sent. The '
-     'two questions that answer "why is nothing on the screen". Page 18.'),
-    ('Service tab', 'Wireless mics',
-     'The in-use switches and transmitter indicators, moved here from the System page where '
-     'they sat in the last revision. Page 19.'),
-    ('Service tab', 'Projectors',
-     'Connection, power, picture and light source hours per projector, for lamp replacement '
-     'planning and for checking a projector that is not responding. Page 20.'),
-    ('System page', 'Day-to-day settings are unchanged.',
-     'Automatic shutdown and panel lock stay where they were. The third column now points at '
-     'the Service tab rather than holding the microphone setup. Page 16.'),
+     'Closed in v0.4.0. No shade control, no programming left in place but disabled, and no '
+     'reserved joins.'),
+    ('Carried from v0.4.0', 'Two PIN levels with troubleshooting pages behind the AV PIN.',
+     'The day-to-day PIN opens the room and the everyday pages, and nothing changes for staff. '
+     'The AV service PIN opens a Service tab that does not exist at the other level: Devices, '
+     'Signal, Wireless mics, Projectors and now Setup. Pages 15 to 20.'),
 ]
 
 # Still open, with space for an answer. (title, body)
@@ -70,17 +66,18 @@ OPEN = [
      'The palette is an interpretation of the Kentucky State Parks look, not sampled brand '
      'values, and no Parks logo is used. Coordinate with Parks and the Architect. All of it is '
      'in one file, so a brand sheet is a quick change.'),
-    ('PIN values',
-     'Both PINs need setting: the day-to-day one by Parks, the AV service one by the AVC. The '
-     'demo uses 1234 and 9876.'),
-    ('What else belongs behind the service PIN',
-     'The Service tab holds device status, signal checks, wireless microphone setup and '
-     'projector hours. Tell us anything else that should sit there rather than on the everyday '
-     'pages, or anything there that staff should be able to reach.'),
+    ('Addressing scheme',
+     'The addresses on the Setup page are placeholders on a 10.0.2.x scheme, with ports to '
+     'suit each kind of device. Send the real addressing and VLAN plan and they will be set to '
+     'match before the processor is programmed.'),
     ('Which devices report their status',
-     'The Devices page lists everything on AV-601 and AV-602. How much each one can actually '
-     'report depends on the final device list and how each is connected; we will confirm it as '
-     'the control program is written. Tell us now if any device must be monitored.'),
+     'The Devices page lists everything on AV-601 and AV-602. How much each one can really '
+     'report depends on the final device list and how each is connected. Tell us now if any '
+     'device must be monitored.'),
+    ('What else belongs behind the service PIN',
+     'The Service tab holds device status, signal checks, wireless microphone setup, projector '
+     'hours and device setup. Tell us anything else that should sit there rather than on the '
+     'everyday pages, or anything there that staff should be able to reach.'),
     ('Wall plate engraving',
      'Source names should match what is engraved on the plates. Send the engraving schedule and '
      'the names will be set to match, Cherokee included.'),
@@ -90,10 +87,11 @@ OPEN = [
 SCREENS = [
     ('lock', 'Starting up', 'PIN lock',
      'Shown when the system is off, if the PIN lockout is turned on.',
-     'Two PINs now open the room: one for KY Parks staff and one for the AVC or servicer. The '
-     'service PIN also opens the service settings on the System page. Either way the room '
-     'starts the same.',
-     'Both PINs still need to be set. The demo uses 1234 for staff and 9876 for service.'),
+     'Two PINs open the room: a day-to-day one for Parks staff and one for the AVC. The AV PIN '
+     'also brings up the Service tab. Either way the room starts the same, and the panel shows '
+     'nothing different until the AV PIN is used.',
+     'The codes are set and held in the processor, not in the panel or the project files. The '
+     'published demo uses 1234 and 9876 instead.'),
     ('start', 'Starting up', 'Start page - one room',
      'First screen when the system is off and the room is on its own.',
      'The two presets from the specification, plus a way into the manual controls. The panel on '
@@ -185,6 +183,20 @@ SCREENS = [
      'Connection, power, picture and light source hours for each projector. Hours are for '
      'planning a lamp or light source replacement before it fails during an event. Shown here '
      'with the Cherokee projector offline.',
+     ''),
+    ('svc-setup', 'AV service', 'Service - Setup',
+     'Service tab, fifth page.',
+     'Every device on AV-601 and AV-602 with the address and port the processor uses to reach '
+     'it, grouped by room with the shared gear alongside. The page scrolls; Cherokee and the '
+     'shared devices are below the fold. Changing an address here saves it to the processor and '
+     'reconnects - it does not change the setting inside the device itself.',
+     'Addresses shown are placeholders on a 10.0.2.x scheme. Send the real addressing plan and '
+     'they will be set to match.'),
+    ('svc-setup-edit', 'AV service', 'Service - Setup, editing an address',
+     'After tapping Edit on any row.',
+     'Address and port, with a keypad sized for fingers rather than a mouse. Tap either field to '
+     'type into it. Save stays greyed out until the address is a valid one, so a half-typed '
+     'address cannot be written to the processor by accident.',
      ''),
     ('manual', 'Manual controls', 'Manual controls entry',
      'After choosing "Manual controls" on the start page.',

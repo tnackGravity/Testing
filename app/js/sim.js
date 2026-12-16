@@ -35,6 +35,7 @@
       occupied: true, occWarn: 0, locked: true, lockout: false, backup: false,
       /* device online flags, keyed as C.roomDevices; all healthy until a fault is simulated */
       dev: C.roomDevices.reduce(function (o, d) { o[d.k] = true; return o; }, {}),
+      net: {},
       lampHours: 0
     };
   }
@@ -43,11 +44,18 @@
     layout: 1, home: 'A', lockEnabled: true, occTimeoutMin: 30,
     /* two PINs per the submittal review: one for KY Parks staff, one for the AVC / servicer.
      * The service PIN also opens the service settings on the System page. */
-    pin: '1234', svcPin: '9876', svcUnlocked: false,
+    pin: (window.JW_PINS && window.JW_PINS.staff) || '1234',
+    svcPin: (window.JW_PINS && window.JW_PINS.service) || '9876',
+    svcUnlocked: false,
     sync: [true, false, true, false, true, true],
     shared: C.sharedDevices.reduce(function (o, d) { o[d.k] = true; return o; }, {}),
+    sharedNet: C.sharedDevices.reduce(function (o, d) { o[d.k] = C.defaultNet(d.k); return o; }, {}),
+    setupBusy: 0,
     rooms: { A: newRoom(), B: newRoom(), C: newRoom() }
   };
+  ['A', 'B', 'C'].forEach(function (id) {
+    C.roomDevices.forEach(function (d) { S.rooms[id].net[d.k] = C.defaultNet(d.k, id); });
+  });
   /* plausible, stable lamp hours so the service page has something real to show */
   S.rooms.A.lampHours = 1840; S.rooms.B.lampHours = 1612; S.rooms.C.lampHours = 2305;
   /* State shared across rooms in a combined group. 'backup' stays per room: each room
@@ -153,6 +161,7 @@
         }
       }
     });
+    if (S.setupBusy > 0) { S.setupBusy--; dirty = true; }
     layout().groups.forEach(function (g) {
       var lead = S.rooms[g[0]];
       if (S.occTimeoutMin === C.OCC_NEVER && lead.occWarn > 0) { setG(g, { occWarn: 0 }); dirty = true; }
@@ -222,6 +231,11 @@
       C.roomDevices.forEach(function (d) { if (!S.rooms[id].dev[d.k]) fault = true; });
     });
     put('d', P('d', 'anyFault'), fault);
+    put('d', P('d', 'setupBusy'), S.setupBusy > 0);
+    C.sharedDevices.forEach(function (d) {
+      put('s', P('s', C.addrJoin(d.k)), S.sharedNet[d.k].addr);
+      put('a', P('a', C.portJoin(d.k)), S.sharedNet[d.k].port);
+    });
     for (var i = 0; i < 6; i++) put('d', P('d', 'encSync' + (i + 1)), S.sync[i]);
 
     var v0 = S.rooms[g[0]].vsrc;
@@ -258,7 +272,11 @@
       for (var s = 1; s <= 4; s++) {
         put('d', R('d', 'lightScene' + s), r.zones[0] === pct(SCENES[s][0]) && r.zones[1] === pct(SCENES[s][1]));
       }
-      C.roomDevices.forEach(function (d) { put('d', R('d', C.devJoin(d.k)), r.dev[d.k]); });
+      C.roomDevices.forEach(function (d) {
+        put('d', R('d', C.devJoin(d.k)), r.dev[d.k]);
+        put('s', R('s', C.addrJoin(d.k)), r.net[d.k].addr);
+        put('a', R('a', C.portJoin(d.k)), r.net[d.k].port);
+      });
       put('a', R('a', 'lampHours'), r.lampHours);
       put('a', R('a', 'videoSource'), r.vsrc);
       for (var z = 0; z < 4; z++) put('a', R('a', 'lightZone' + (z + 1)), r.zones[z]);
@@ -310,6 +328,7 @@
         case 'occStay': setG(g, { occWarn: 0 }); each(g, function (r) { r.occupied = true; }); break;
         case 'lockNow': if (S.lockEnabled) { setG(g, { locked: true }); S.svcUnlocked = false; } break;
         case 'svcLock': S.svcUnlocked = false; break;
+        case 'setupApply': S.setupBusy = 2; break;
         case 'layoutDivided': setLayout(1, h); break;
         case 'layoutAB': setLayout(2, h); break;
         case 'layoutBC': setLayout(3, h); break;
@@ -348,17 +367,35 @@
       }
       else if (t.name === 'audioSource') setG(g, { asrc: v, afv: false });
       else if (t.name === 'videoAll') each(g, function (r) { r.vsrc = v; });
+      else if ((m = /^port(.+)$/.exec(t.name))) {
+        var sk = m[1].charAt(0).toLowerCase() + m[1].slice(1);
+        if (S.sharedNet[sk]) S.sharedNet[sk].port = v;
+      }
     } else {
       var r = S.rooms[t.id];
       if (t.name === 'videoSource') r.vsrc = v;
       else if ((m = /^lightZone(\d)$/.exec(t.name))) r.zones[m[1] - 1] = v;
       else if ((m = /^micLevel(\d)$/.exec(t.name))) r.mics[m[1] - 1].level = v / MAX;
+      else if ((m = /^port(.+)$/.exec(t.name))) {
+        var rk = m[1].charAt(0).toLowerCase() + m[1].slice(1);
+        if (r.net[rk]) r.net[rk].port = v;
+      }
     }
     sync();
   }
 
   function onSerial(join, str) {
-    if (join !== C.P('s', 'pinEntry')) return;
+    if (join !== C.P('s', 'pinEntry')) {
+      var t = resolve('s', join), m;
+      if (!t.name) return;
+      if ((m = /^addr(.+)$/.exec(t.name))) {
+        var k = m[1].charAt(0).toLowerCase() + m[1].slice(1);
+        var bag = t.scope === 'panel' ? S.sharedNet : S.rooms[t.id].net;
+        if (bag[k]) { bag[k].addr = String(str); S.setupBusy = 2; }
+        sync();
+      }
+      return;
+    }
     var svc = str === S.svcPin;
     var ok = svc || str === S.pin;
     if (ok) {

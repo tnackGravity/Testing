@@ -19,7 +19,8 @@ for (const t of ['d', 'a', 's']) {
   out += '\n';
 }
 out += '## Room joins\n\n';
-for (const t of ['d', 'a']) {
+for (const t of ['d', 'a', 's']) {
+  if (!Object.keys(C.joins.room[t]).length) continue;
   out += `### ${TYPE[t]}\n\n| Offset | Iroquois | Shawnee | Cherokee | Name | Direction | Description |\n|---:|---:|---:|---:|---|---|---|\n`;
   for (const [name, e] of Object.entries(C.joins.room[t])) {
     out += `| +${e.o} | ${100 + e.o} | ${200 + e.o} | ${300 + e.o} | \`${name}\` | ${DIR[e.dir]} | ${e.d} |\n`;

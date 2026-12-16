@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.5.0 — 2026-12-15
+
+Owner direction of 15 Dec 2026, second round.
+
+- **Service > Setup**: every device on AV-601 / AV-602 with its address and port, editable from
+  the panel with an on-screen keypad. Saving writes to the CP4 and reconnects. Room serial joins
+  +1..+8 and analog +41..+48; panel serial 11..14 and analog 11..14; panel digital 71 and 72.
+  Default addresses are placeholders on a 10.0.2.x scheme.
+- **PIN values set.** They are deliberately not in this repository, which is public: the CP4
+  checks the PIN and the panel only sends the digits. A git-ignored `app/js/pins.local.js`
+  (see `pins.local.example.js`) lets the simulator run with the real codes.
+- **Cherokee volume** confirmed as one variable per room; no change.
+
+
 ## v0.4.0 — 2026-12-15
 
 Owner direction of 15 Dec 2026.

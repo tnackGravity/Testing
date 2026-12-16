@@ -1,4 +1,4 @@
-# Join Map — Jenny Wiley Conference Center UCI v0.4.0
+# Join Map — Jenny Wiley Conference Center UCI v0.5.0
 
 > Generated from `app/js/config.js` by `npm run joinmap`. Do not edit by hand.
 
@@ -59,6 +59,8 @@ All three TSW-770 panels load the same project and use the same join numbers.
 | 63 | `devDsp` | CP4 → Panel | Shared device online: audio DSP |
 | 64 | `devAmp` | CP4 → Panel | Shared device online: amplifier |
 | 65 | `anyFault` | CP4 → Panel | One or more devices are offline - show the fault marker |
+| 71 | `setupApply` | Panel → CP4 | Save the edited device address and reconnect to it |
+| 72 | `setupBusy` | CP4 → Panel | CP4 is reconnecting to a device after an address change |
 
 ### Analog
 
@@ -72,6 +74,10 @@ All three TSW-770 panels load the same project and use the same join numbers.
 | 6 | `occWarnRemain` | CP4 → Panel | Seconds until vacancy shutdown |
 | 7 | `audioSource` | Both | Program audio source 0 none, 1-6 encoder (used when not following video) |
 | 8 | `videoAll` | Both | Route one source to every display in the group: 0 none, 1-6; fb 99 = mixed |
+| 11 | `portCp4` | Both | Control port: CP4 control processor |
+| 12 | `portSwitch` | Both | Control port: AV network switch |
+| 13 | `portDsp` | Both | Control port: audio DSP |
+| 14 | `portAmp` | Both | Control port: amplifier |
 
 ### Serial
 
@@ -80,6 +86,10 @@ All three TSW-770 panels load the same project and use the same join numbers.
 | 1 | `pinEntry` | Panel → CP4 | PIN digits entered on the lock page |
 | 2 | `groupName` | CP4 → Panel | Group name, e.g. "Iroquois + Shawnee" |
 | 3 | `statusText` | CP4 → Panel | One-line status message |
+| 11 | `addrCp4` | Both | Address: CP4 control processor |
+| 12 | `addrSwitch` | Both | Address: AV network switch |
+| 13 | `addrDsp` | Both | Address: audio DSP |
+| 14 | `addrAmp` | Both | Address: amplifier |
 
 ## Room joins
 
@@ -143,4 +153,25 @@ All three TSW-770 panels load the same project and use the same join numbers.
 | +27 | 127 | 227 | 327 | `micLevel7` | Both | Mic 7 level |
 | +28 | 128 | 228 | 328 | `micLevel8` | Both | Mic 8 level |
 | +31 | 131 | 231 | 331 | `lampHours` | CP4 → Panel | Projector lamp / light source hours |
+| +41 | 141 | 241 | 341 | `portEnc1` | Both | Control port: ENC-x1 wall plate encoder |
+| +42 | 142 | 242 | 342 | `portEnc2` | Both | Control port: ENC-x2 wall plate encoder |
+| +43 | 143 | 243 | 343 | `portDec` | Both | Control port: DEC-x1 projector decoder |
+| +44 | 144 | 244 | 344 | `portPrj` | Both | Control port: PRJ-x1 projector |
+| +45 | 145 | 245 | 345 | `portOdt` | Both | Control port: ODT-x1 occupancy sensor |
+| +46 | 146 | 246 | 346 | `portMxw` | Both | Control port: MXW-x1 wireless mic access point |
+| +47 | 147 | 247 | 347 | `portNio` | Both | Control port: NIO-x1 lighting gateway |
+| +48 | 148 | 248 | 348 | `portTp` | Both | Control port: TP-x1 touch panel |
+
+### Serial
+
+| Offset | Iroquois | Shawnee | Cherokee | Name | Direction | Description |
+|---:|---:|---:|---:|---|---|---|
+| +1 | 101 | 201 | 301 | `addrEnc1` | Both | Address: ENC-x1 wall plate encoder |
+| +2 | 102 | 202 | 302 | `addrEnc2` | Both | Address: ENC-x2 wall plate encoder |
+| +3 | 103 | 203 | 303 | `addrDec` | Both | Address: DEC-x1 projector decoder |
+| +4 | 104 | 204 | 304 | `addrPrj` | Both | Address: PRJ-x1 projector |
+| +5 | 105 | 205 | 305 | `addrOdt` | Both | Address: ODT-x1 occupancy sensor |
+| +6 | 106 | 206 | 306 | `addrMxw` | Both | Address: MXW-x1 wireless mic access point |
+| +7 | 107 | 207 | 307 | `addrNio` | Both | Address: NIO-x1 lighting gateway |
+| +8 | 108 | 208 | 308 | `addrTp` | Both | Address: TP-x1 touch panel |
 

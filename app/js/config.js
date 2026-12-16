@@ -9,7 +9,7 @@
   'use strict';
 
   var CONFIG = {
-    version: '0.4.0',
+    version: '0.5.0',
     site: 'Jenny Wiley',
     siteSub: 'Conference Center',
     panel: { width: 1280, height: 800, model: 'TSW-770' },
@@ -18,7 +18,8 @@
     features: {
       pinLock: true,       // spec 3.2.A.f - optional, at owner's discretion
       techPage: true,      // System tab, day-to-day settings
-      servicePages: true   // Service tab (AV troubleshooting), behind the service PIN
+      servicePages: true,  // Service tab (AV troubleshooting), behind the service PIN
+      deviceSetup: true    // Service > Setup: edit device addresses from the panel
     },
 
     /* Rooms, west to east as drawn on AV-301 */
@@ -63,6 +64,18 @@
       { k: 'dsp',    id: 'DSP-01', what: 'Audio DSP' },
       { k: 'amp',    id: 'AMP-01', what: 'Amplifier' }
     ],
+
+    /* Default addresses and ports, by device key. The CP4 holds the live values; these are
+     * what the Setup page starts from and are placeholders until the device list is final.
+     * Room devices are .3x / .4x / .5x for Iroquois / Shawnee / Cherokee. */
+    netDefaults: {
+      shared: { cp4: ['10.0.2.10', 41794], switch: ['10.0.2.11', 161], dsp: ['10.0.2.20', 23], amp: ['10.0.2.21', 23] },
+      roomOctet: { A: 30, B: 40, C: 50 },
+      room: {
+        enc1: [1, 41794], enc2: [2, 41794], dec: [3, 41794], prj: [4, 4352],
+        odt: [5, 41794], mxw: [6, 2202], nio: [7, 23], tp: [8, 41794]
+      }
+    },
 
     /* DM-NVX-E20 wall plate encoders: HDMI + 3.5 mm line in. Index = source number on the wire. */
     sources: [
@@ -170,7 +183,9 @@
           devSwitch:         { j: 62, dir: 'fb',   d: 'Shared device online: AV network switch' },
           devDsp:            { j: 63, dir: 'fb',   d: 'Shared device online: audio DSP' },
           devAmp:            { j: 64, dir: 'fb',   d: 'Shared device online: amplifier' },
-          anyFault:          { j: 65, dir: 'fb',   d: 'One or more devices are offline - show the fault marker' }
+          anyFault:          { j: 65, dir: 'fb',   d: 'One or more devices are offline - show the fault marker' },
+          setupApply:        { j: 71, dir: 'tx',   d: 'Save the edited device address and reconnect to it' },
+          setupBusy:         { j: 72, dir: 'fb',   d: 'CP4 is reconnecting to a device after an address change' }
         },
         a: {
           progVolume:      { j: 1, dir: 'both', d: 'Program (loudspeaker) level 0-65535' },
@@ -180,12 +195,20 @@
           occTimeoutMin:   { j: 5, dir: 'both', d: 'Vacancy shutdown threshold in minutes, stepped by 10; 0 = Never (feature off)' },
           occWarnRemain:   { j: 6, dir: 'fb',   d: 'Seconds until vacancy shutdown' },
           audioSource:     { j: 7, dir: 'both', d: 'Program audio source 0 none, 1-6 encoder (used when not following video)' },
-          videoAll:        { j: 8, dir: 'both', d: 'Route one source to every display in the group: 0 none, 1-6; fb 99 = mixed' }
+          videoAll:        { j: 8, dir: 'both', d: 'Route one source to every display in the group: 0 none, 1-6; fb 99 = mixed' },
+          portCp4:         { j: 11, dir: 'both', d: 'Control port: CP4 control processor' },
+          portSwitch:      { j: 12, dir: 'both', d: 'Control port: AV network switch' },
+          portDsp:         { j: 13, dir: 'both', d: 'Control port: audio DSP' },
+          portAmp:         { j: 14, dir: 'both', d: 'Control port: amplifier' }
         },
         s: {
           pinEntry:  { j: 1, dir: 'tx', d: 'PIN digits entered on the lock page' },
           groupName: { j: 2, dir: 'fb', d: 'Group name, e.g. "Iroquois + Shawnee"' },
-          statusText:{ j: 3, dir: 'fb', d: 'One-line status message' }
+          statusText:{ j: 3, dir: 'fb', d: 'One-line status message' },
+          addrCp4:   { j: 11, dir: 'both', d: 'Address: CP4 control processor' },
+          addrSwitch:{ j: 12, dir: 'both', d: 'Address: AV network switch' },
+          addrDsp:   { j: 13, dir: 'both', d: 'Address: audio DSP' },
+          addrAmp:   { j: 14, dir: 'both', d: 'Address: amplifier' }
         }
       },
 
@@ -245,9 +268,26 @@
           micLevel6:   { o: 26, dir: 'both', d: 'Mic 6 level' },
           micLevel7:   { o: 27, dir: 'both', d: 'Mic 7 level' },
           micLevel8:   { o: 28, dir: 'both', d: 'Mic 8 level' },
-          lampHours:   { o: 31, dir: 'fb',   d: 'Projector lamp / light source hours' }
+          lampHours:   { o: 31, dir: 'fb',   d: 'Projector lamp / light source hours' },
+          portEnc1:    { o: 41, dir: 'both', d: 'Control port: ENC-x1 wall plate encoder' },
+          portEnc2:    { o: 42, dir: 'both', d: 'Control port: ENC-x2 wall plate encoder' },
+          portDec:     { o: 43, dir: 'both', d: 'Control port: DEC-x1 projector decoder' },
+          portPrj:     { o: 44, dir: 'both', d: 'Control port: PRJ-x1 projector' },
+          portOdt:     { o: 45, dir: 'both', d: 'Control port: ODT-x1 occupancy sensor' },
+          portMxw:     { o: 46, dir: 'both', d: 'Control port: MXW-x1 wireless mic access point' },
+          portNio:     { o: 47, dir: 'both', d: 'Control port: NIO-x1 lighting gateway' },
+          portTp:      { o: 48, dir: 'both', d: 'Control port: TP-x1 touch panel' }
         },
-        s: {}
+        s: {
+          addrEnc1:    { o: 1,  dir: 'both', d: 'Address: ENC-x1 wall plate encoder' },
+          addrEnc2:    { o: 2,  dir: 'both', d: 'Address: ENC-x2 wall plate encoder' },
+          addrDec:     { o: 3,  dir: 'both', d: 'Address: DEC-x1 projector decoder' },
+          addrPrj:     { o: 4,  dir: 'both', d: 'Address: PRJ-x1 projector' },
+          addrOdt:     { o: 5,  dir: 'both', d: 'Address: ODT-x1 occupancy sensor' },
+          addrMxw:     { o: 6,  dir: 'both', d: 'Address: MXW-x1 wireless mic access point' },
+          addrNio:     { o: 7,  dir: 'both', d: 'Address: NIO-x1 lighting gateway' },
+          addrTp:      { o: 8,  dir: 'both', d: 'Address: TP-x1 touch panel' }
+        }
       }
     }
   };
@@ -272,6 +312,23 @@
   };
   CONFIG.devId = function (dev, roomId) {
     return dev.id.replace('x', roomId);
+  };
+  CONFIG.addrJoin = function (k) {
+    return 'addr' + k.charAt(0).toUpperCase() + k.slice(1);
+  };
+  CONFIG.portJoin = function (k) {
+    return 'port' + k.charAt(0).toUpperCase() + k.slice(1);
+  };
+  CONFIG.defaultNet = function (k, roomId) {
+    var n = CONFIG.netDefaults;
+    if (!roomId) return { addr: n.shared[k][0], port: n.shared[k][1] };
+    var d = n.room[k];
+    return { addr: '10.0.2.' + (n.roomOctet[roomId] + d[0]), port: d[1] };
+  };
+  CONFIG.validAddr = function (v) {
+    var p = String(v).split('.');
+    if (p.length !== 4) return false;
+    return p.every(function (x) { return /^\d{1,3}$/.test(x) && +x >= 0 && +x <= 255; });
   };
   CONFIG.mic = function (n) {
     for (var i = 0; i < CONFIG.mics.length; i++) if (CONFIG.mics[i].n === n) return CONFIG.mics[i];
